@@ -1,6 +1,6 @@
 {
 const G=GAME,KEY='ecurie-sim-v1';
-let S=null,tab='accueil',selH=null,flash='',confirmNew=false;
+let S=null,tab='accueil',selH=null,selB=null,moreOpen=false,flash='',confirmNew=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=G.eur,kg=G.fmtKg,DOW=G.DOW;
@@ -76,19 +76,23 @@ const HOLN={Toussaint:'de la Toussaint','Noël':'de Noël',Hiver:'d’hiver',Pri
 const opt=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`;
 
 /* ---------- Structure ---------- */
-const TABN=[['accueil','Accueil'],['chevaux','Chevaux'],['cavaliers','Cavaliers'],['stages','Stages'],['equipe','Équipe'],['stocks','Stocks'],['concours','Concours'],['installations','Installations'],['finances','Finances'],['journal','Journal']];
+const TABN=[['accueil','Accueil'],['chevaux','Chevaux'],['boxes','Boxes'],['cavaliers','Cavaliers'],['stages','Stages'],['equipe','Équipe'],['stocks','Stocks'],['concours','Concours'],['installations','Installations'],['finances','Finances'],['journal','Journal']];
 let view=null,isoSel=null,isoEdit=false,isoLastT=-1,isoTC={k:null,v:null};
 const spark=(a,inv)=>{if(a.length<2)return'';const lo=Math.min(...a),hi=Math.max(...a),r=hi-lo||1;return`<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(22-(v-lo)/r*20).toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`};
 function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==='reel',hs=S.hist.slice(-60);
  S.layout=ISO.autoLayout(S.fac,S.layout);
  if(!document.getElementById('gshell')){if(view){view.destroy();view=null}
-  $('#app').innerHTML=`<div id="gshell"><div id="g-top"></div><section class="hero band"><figure class="iso" id="isofig"><canvas id="isocv" aria-label="Vue animée de la propriété : touche un élément pour le détail"></canvas><div class="isobar" id="isobar"></div><div class="isotip" id="isotip" hidden></div><div class="isoedit" id="isoedit" hidden></div></figure><div class="wx" id="g-wx"></div></section><nav class="tabs scroll" id="g-nav" aria-label="Sections"></nav><main class="band body" id="g-main"></main></div>`;mountView()}
+  $('#app').innerHTML=`<div id="gshell"><div id="g-top"></div><section class="hero band"><figure class="iso" id="isofig"><canvas id="isocv" aria-label="Vue animée de la propriété : touche un élément pour le détail"></canvas><div class="isobar" id="isobar"></div><div class="isotip" id="isotip" hidden></div><div class="isoedit" id="isoedit" hidden></div></figure><div class="wx" id="g-wx"></div></section><nav class="tabs scroll" id="g-nav" aria-label="Sections"></nav><main class="band body" id="g-main"></main><div class="mbar" id="g-bar"></div></div>`;mountView()}
  $('#g-top').innerHTML=`<header class="top band"><div class="brand"><h1>${esc(S.name)}</h1><p>${dlong(S.date)} · ${esc(S.loc.name)} · ${reel?'temps réel':'temps accéléré'}</p></div>
  <dl class="kpis"><div><dt>Trésorerie</dt><dd class="${S.money<0?'neg':''}">${eur(S.money)}</dd>${spark(hs.map(h=>h.money))}</div><div><dt>Réputation</dt><dd>${Math.round(S.rep)}<small> / 100</small></dd>${spark(hs.map(h=>h.rep))}</div><div><dt>Bien-être chevaux</dt><dd>${Math.round(sc.W)}<small> / 100</small></dd>${spark(hs.map(h=>h.W))}</div><div><dt>Satisfaction cavaliers</dt><dd>${Math.round(sc.RS)}<small> / 100</small></dd>${spark(hs.map(h=>h.RS))}</div></dl>
  <div class="adv">${reel?'<p class="rt">La journée se termine d’elle-même à minuit. Reviens demain pour la suite.</p>':`<button class="btn primary" data-act="next" ${S.over?'disabled':''}>Terminer la journée</button><button class="btn ghost" data-act="week" ${S.over?'disabled':''}>Avancer 7 jours</button>`}</div></header>
  ${S.over?`<section class="over band"><h2>Fin de partie</h2><p>${esc(S.over)}</p><button class="btn primary" data-act="new">Nouvelle partie</button></section>`:''}`;
  $('#g-wx').innerHTML=hero();
  $('#g-nav').innerHTML=TABN.map(([k,l])=>`<button aria-current="${tab===k}" data-act="tab:${k}">${l}${k==='accueil'&&al.length?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${al.length}</em>`:''}</button>`).join('');
+ {const MAIN=['accueil','chevaux','boxes','equipe'],more=TABN.filter(([k])=>!MAIN.includes(k)),inMore=!MAIN.includes(tab),nAl=al.length;
+  $('#g-bar').innerHTML=`${moreOpen?`<div class="msheet" role="dialog" aria-label="Autres sections">${more.map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k}">${l}</button>`).join('')}</div>`:''}
+  ${reel||S.over?'':'<div class="mact"><button class="btn primary" data-act="next">Terminer la journée</button><button class="btn ghost" data-act="week">+ 7 jours</button></div>'}
+  <div class="mtabs" role="navigation" aria-label="Sections">${MAIN.map(k=>[k,TABN.find(t=>t[0]===k)[1]]).map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k&&!moreOpen}">${l}${k==='accueil'&&nAl?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${nAl}</em>`:''}</button>`).join('')}<button data-act="more" aria-expanded="${moreOpen}" aria-current="${inMore||moreOpen}">Plus</button></div>`}
  $('#g-main').innerHTML=`${flash?`<div class="flash" role="status">${flash}</div>`:''}${TABS[tab](al)}`;
  isoBar();isoEditBar();flash='';drawCharts();if(tab==='concours')updHost();if(tab==='stages')updStage()}
 function isoData(){if(!S)return null;const k=S.date+'|'+S.log.length+'|'+S.ledger.length;if(isoTC.k!==k)isoTC={k,v:G.forecast(S,1)[0]};return{S,G,fac:S.fac,layout:S.layout,wx:G.getWx(S,S.date),today:isoTC.v,ground:S.ground,date:S.date}}
@@ -140,9 +144,21 @@ function hero(){const fc=G.forecast(S,7),t=fc[0],w=t.w,[lab,k]=G.wxInfo(w.code),
 
 /* ---------- Onglets ---------- */
 const TABS={
+boxes(){const bx=S.fac.bx,sel=G.boxOf(S,selB)||bx[0],occ=G.boxHorse(S,sel.id),A=G.alive(S),boxed=A.filter(h=>h.housing==='box');
+ const warn=h=>{const f=G.rivalNeighbors(S,h)[0];return f?`Ne s’entend pas avec ${f.name}`:G.needsBig(h)&&!G.boxOf(S,h.box)?.big?'Box petit pour ce cheval':''};
+ const card=b=>{const h=G.boxHorse(S,b.id),w=h?warn(h):'';return`<button class="bxc${h&&h.out?' out':''}${w?' foe':''}" data-act="selb:${b.id}" aria-pressed="${b.id===sel.id}" aria-label="Box ${b.id}, ${h?esc(h.name):'libre'}${w?', '+esc(w):''}"><span class="bxn"><span>${b.id}</span><span>${b.inf?'infirmerie':b.big?'grand':b.pad?'paddock':''}</span></span>${h?`${PORTRAIT.svg(h,48)}<b>${esc(h.name)}</b><small>${h.out?'Dehors':'Au box'}</small>`:'<span class="bxe">Libre</span>'}${w?`<em>${esc(w)}</em>`:''}</button>`};
+ const half=bx.filter(b=>b.id[0]===bx[0].id[0]),rest=bx.filter(b=>!half.includes(b));
+ const w=occ?warn(occ):'',sick=occ&&G.wantsInf(occ)&&!sel.inf;
+ return`<div class="grid2"><section class="card"><h2>Les boxes</h2><p class="sum">${boxed.length} occupés sur ${bx.length} · ${boxed.filter(h=>h.out).length} dehors en ce moment</p>
+ <div class="bxg">${half.map(card).join('')}</div><div class="bxa">Allée centrale</div><div class="bxg">${rest.map(card).join('')}</div>
+ <p class="hint">Grand box : 4 × 4 m. Box standard : 3 × 3,5 m. Les chevaux de ${G.BIGKG} kg et plus y sont plus à l’aise.</p></section>
+ <section class="card"><p class="hint">Box sélectionné</p><h2>Box ${sel.id}</h2><p class="sum">${sel.big?'4 × 4 m':'3 × 3,5 m'}${sel.inf?' · infirmerie, sol souple':''}${sel.pad?' · paddock attenant':''}</p>
+ ${occ?`<p><b>${esc(occ.name)}</b>, ${esc(occ.race)}, ${occ.weight} kg · santé ${Math.round(occ.health)} · moral ${Math.round(occ.moral)}</p>${w?`<p class="badc">${esc(w)}. Échange-le avec un autre cheval.</p>`:''}${sick?'<p class="warnc">Ce cheval est en soins : l’infirmerie l’aiderait à guérir.</p>':''}<p><button class="btn sm" data-act="selh:${occ.id}">Voir la fiche</button></p>`:'<p class="empty">Box libre.</p>'}
+ <label class="field"><span>${occ?'Échanger avec':'Installer'}</span><select data-chg="boxput:${sel.id}"><option value="">Choisir un cheval</option>${boxed.filter(h=>h!==occ).map(h=>`<option value="${h.id}">${esc(h.name)} (box ${h.box||'—'})</option>`).join('')}</select></label>
+ <p class="hint">Deux chevaux qui ne s’entendent pas côte à côte : coups dans la cloison, moral en baisse, plaies. Un grand cheval dans un petit box se fatigue davantage. Les chevaux en soins guérissent mieux à l’infirmerie.</p></section></div>`},
 accueil(al){const y=S.yday,ylog=y?S.log.filter(l=>l.d===y.d):[],wd=G.dow(S.date),today=S.reprises.filter(R=>R.day===wd&&R.size>0),fc=G.forecast(S,1)[0];
  const soon=S.engag.filter(e=>G.daysBetween(S.date,e.d)<=7).sort((a,b)=>a.d<b.d?-1:1);
- return`<div class="grid2"><section class="card"><h2>À faire</h2>${al.length?`<ul class="alerts">${al.map(a=>`<li class="${a.k}"><span>${esc(a.t)}</span><button class="btn sm" data-act="${a.act}">${esc(a.btn)}</button></li>`).join('')}</ul>`:'<p class="empty">Rien d’urgent. Les chevaux te disent merci.</p>'}</section>
+ return`${timeline()}<div class="grid2"><section class="card"><h2>À faire</h2>${al.length?`<ul class="alerts">${al.map(a=>`<li class="${a.k}"><span>${esc(a.t)}</span><button class="btn sm" data-act="${a.act}">${esc(a.btn)}</button></li>`).join('')}</ul>`:'<p class="empty">Rien d’urgent. Les chevaux te disent merci.</p>'}</section>
  <section class="card"><h2>Décisions du jour</h2>
  <label class="field"><span>Sorties au pré des chevaux au box</span><select data-chg="pol">${opt('auto','Selon la météo',S.policy.sortie)}${opt('toujours','Toujours sortir',S.policy.sortie)}${opt('jamais','Garder au box',S.policy.sortie)}</select></label>
  <h3>Parcelles ouvertes aujourd’hui</h3><ul class="plist">${S.fac.parcels.map(p=>`<li><label class="check"><input type="checkbox" data-chg="popen:${p.id}" ${p.open?'checked':''} ${p.regUntil?'disabled':''}><span>${esc(p.name)}<small>${G.PTYPE[p.type].l}, ${String(p.ha).replace('.',',')} ha · boue ${Math.round(p.mud)} %${G.PTYPE[p.type].grow?` · herbe ${Math.round(p.grass)} %`:''}${p.regUntil?' · regarnissage en cours':''}</small></span></label></li>`).join('')}</ul><p class="hint">« Selon la météo » garde les chevaux au box en cas d’orage, de déluge, de grand gel ou de canicule. Fermer une parcelle détrempée la protège : les chevaux du box n’y sortent plus, ceux qui y vivent restent cantonnés près de l’abri, dans la boue.</p>
@@ -211,7 +227,7 @@ installations(){const F=S.fac,Gd=S.ground,A=G.alive(S),o=G.occupancy(S),fc=G.for
  <div class="grid3"> <section class="card"><h2>Bâtiments</h2><p class="sum">Boxes : ${o.box} occupés sur ${F.boxes}<br>Abreuvoirs antigel : ${F.water?'oui':'non'}</p>
  ${F.stabs.length?`<h3>Stabulations</h3><ul class="list">${F.stabs.map(x=>{const n=o.stab[x.id]||0,pp=G.parcel(S,x.parcel);return`<li><b>${esc(x.name)}</b> ${n} / ${x.cap} chevaux · ${n?Math.round(x.m2/n)+' m² par cheval':x.m2+' m²'}${n&&x.m2/n<12?' <span class="badc">à l’étroit</span>':''} · accès : ${pp?esc(pp.name):'aucun'}</li>`}).join('')}</ul>`:''}</section>
  <section class="card"><h2>Capacité</h2><p class="sum">${A.length} chevaux au total.<br>Au box : ${o.box} · en stabulation : ${Object.values(o.stab).reduce((a,b)=>a+b,0)} · au pré : ${Object.values(o.pre).reduce((a,b)=>a+b,0)}</p><p class="hint">Repères pour des chevaux vivant dehors à l’année : 1,5 cheval par hectare de pré, 4 par hectare de paddock. Un cheval du box qui sort quelques heures compte pour 0,4.</p></section></div>
- <section class="card"><h2>Parcelles</h2><div class="scroll"><table class="stack"><thead><tr><th>Parcelle</th><th>Type</th><th class="n">Chevaux</th><th>Herbe</th><th>Boue</th><th>Usure du sol</th><th>Ouverte</th><th></th></tr></thead><tbody>${F.parcels.map(p=>`<tr><td><b>${esc(p.name)}</b> · ${String(p.ha).replace('.',',')} ha${p.abri?' · abri':''}</td><td>${G.PTYPE[p.type].l}</td><td class="n">${per(p)}</td><td>${G.PTYPE[p.type].grow?stat('',p.grass):'—'}</td><td>${stat('',p.mud,1)}</td><td>${G.PTYPE[p.type].grow?stat('',p.damage,1):'—'}</td><td><input type="checkbox" class="cb" aria-label="Ouverte" data-chg="popen:${p.id}" ${p.open?'checked':''} ${p.regUntil?'disabled':''}></td><td>${G.PTYPE[p.type].grow?`<button class="btn sm" data-act="regar:${p.id}" ${G.regSeason(S)&&!p.regUntil?'':'disabled'}>Regarnir · ${eur(400*p.ha)}</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+ <section class="card"><h2>Parcelles</h2><div class="scroll"><table class="stack"><thead><tr><th>Parcelle</th><th>Type</th><th class="n">Chevaux</th><th>Herbe</th><th>Boue</th><th>Usure du sol</th><th>Ouverte</th><th></th></tr></thead><tbody>${F.parcels.map(p=>`<tr><td><b>${esc(p.name)}</b> · ${String(p.ha).replace('.',',')} ha${p.abri?' · abri':''}</td><td>${G.PTYPE[p.type].l}</td><td class="n">${per(p)}</td><td>${G.PTYPE[p.type].grow?stat('',p.grass):'—'}</td><td>${stat('',p.mud,1)}</td><td>${G.PTYPE[p.type].grow?stat('',p.damage,1):'—'}</td><td><input type="checkbox" class="cb" aria-label="Ouverte" data-chg="popen:${p.id}" ${p.open?'checked':''} ${p.regUntil?'disabled':''}></td><td><button class="btn sm" data-act="dupar:${p.id}" aria-label="Dupliquer ${esc(p.name)}">Dupliquer · ${eur(G.dupCost(p))}</button> ${G.PTYPE[p.type].grow?`<button class="btn sm" data-act="regar:${p.id}" ${G.regSeason(S)&&!p.regUntil?'':'disabled'}>Regarnir · ${eur(400*p.ha)}</button>`:''}</td></tr>`).join('')}</tbody></table></div>
  <p class="hint">Un sol détrempé piétiné s’abîme vite : l’usure fait baisser l’herbe et monter la boue. On herse et on ressème en mars-avril ou en septembre-octobre, la parcelle reste fermée 3 semaines.</p></section>
  <section class="card"><h2>Investissements</h2><ul class="inv">${Object.entries(G.INV).map(([k,I])=>`<li><div><b>${I.l}</b><small>${I.d}</small></div><span class="n">${eur(I.c)}</span><button class="btn sm" data-act="invest:${k}" ${I.ok(S)?'':'disabled'}>Lancer</button></li>`).join('')}</ul></section>
  <div class="grid2"><section class="card"><h2>Banque</h2><p class="sum">Prêt de 50 000 € sur 10 ans, mensualité de 510 €. Deux prêts au maximum.</p>${S.loans.length?`<ul class="list">${S.loans.map(l=>`<li>${l.label} · ${eur(l.m)} par mois · encore ${l.left} mois</li>`).join('')}</ul>`:''}<button class="btn" data-act="loan">Demander un prêt</button></section>
@@ -268,12 +284,18 @@ journal(){return`<section class="card"><h2>Journal de l’écurie</h2>${logList(
  <textarea id="savebox" rows="3" placeholder="Colle ici une sauvegarde à importer"></textarea>
  <div class="row"><button class="btn ghost" data-act="export">Copier la sauvegarde</button><button class="btn ghost" data-act="import">Importer</button>${confirmNew?'<span class="badc">Effacer la partie en cours ?</span><button class="btn danger" data-act="new">Oui, recommencer</button><button class="btn ghost" data-act="cancelnew">Annuler</button>':'<button class="btn ghost" data-act="new">Nouvelle partie</button>'}</div></section>`}};
 
+function timeline(){const seg=G.todayPlan(S),lane=[];
+ const rows=seg.map(s=>{let r=lane.findIndex(e=>e<=s.a);if(r<0)r=lane.length;lane[r]=s.b;return{...s,r}}),n=lane.length;
+ return`<section class="card tl"><h2>Aujourd’hui</h2><div class="tlg" style="height:${n*38}px" role="list">${rows.map(s=>`<div class="tls ${s.k}" role="listitem" title="${esc(s.t)}" style="left:${(s.a-6)/16*100}%;width:${(s.b-s.a)/16*100}%;top:${s.r*38}px">${esc(s.t)}</div>`).join('')}</div>
+ <div class="tla" aria-hidden="true">${[6,10,14,18,22].map(h=>`<span>${h} h</span>`).join('')}</div></section>`}
+function weekHtml(h){return`<h3>Sa semaine</h3><div class="week">${G.horseWeek(S,h).map((x,i)=>`<div class="wd${i===0?' now':''}"><b>${i===0?'auj.':dfmt(x.d,{weekday:'short'})}</b><span class="${x.out.startsWith('Au box')?'':'okc'}">${esc(x.out)}</span><span>${esc(x.work)}</span></div>`).join('')}</div>`}
 function horseCard(h){const o=h.owner?G.rider(S,h.owner):null,late=Object.keys(G.CARE).filter(k=>G.careLeft(S,h,k)<0).length;
  return`<article class="hcard ${h.id===selH?'sel':''}" data-act="selh:${h.id}" tabindex="0"><div class="hh">${PORTRAIT.svg(h,56)}<div><b>${esc(h.name)}</b><small>${esc(h.race)} · ${h.age} ans · ${o?esc(o.name):'cheval de club'}</small></div></div>
  ${stat('Santé',h.health)}${stat('Moral',h.moral)}${stat('Condition',h.fitness)}${stat('Fatigue',h.fatigue,1)}
  <p class="tags"><span>${esc(G.housingLabel(S,h))}</span><span class="${h.corp<35||h.corp>72?'warn':''}">${G.corpLabel(h.corp)}</span>${h.conds.map(c=>`<span class="${c.treated?'warn':'bad'}">${G.COND[c.t].l}${c.treated?` · ${c.left} j`:''}</span>`).join('')}${late?`<span class="warn">${late} soin(s) en retard</span>`:''}${h.lam?'<span>Sensible fourbure</span>':''}</p></article>`}
 function horseDetail(h){const o=h.owner?G.rider(S,h.owner):null,need=Math.round(h.weight*.019*10)/10;
  return`<section class="card detail"><div class="dh"><div class="dhp">${PORTRAIT.svg(h,96)}<div><h2>${esc(h.name)}</h2><p class="hint">${PORTRAIT.ROBES[(h.coat||0)%PORTRAIT.ROBES.length].n}${h.marks?', '+PORTRAIT.MARKS[h.marks].toLowerCase():''}</p></div></div><button class="btn ghost sm" data-act="selh:0">Fermer</button></div>
+ <p class="tags big"><span>${h.housing==='box'?`Box ${h.box||'—'}`:esc(G.housingLabel(S,h))}</span>${h.housing==='box'?`<span>Sortie : ${h.parcel?esc(G.parcel(S,h.parcel)?.name||'—'):'aucune'}</span>`:''}<span class="${h.corp<35||h.corp>72?'warn':''}">${G.corpLabel(h.corp)}</span>${h.conds.map(c=>`<span class="${c.treated?'warn':'bad'}">${G.COND[c.t].l}</span>`).join('')}${(()=>{const e=S.engag.find(x=>x.h===h.id);return e?`<span>Concours le ${dfmt(e.d,{day:'numeric',month:'short'})}</span>`:''})()}${Object.keys(G.CARE).filter(k=>G.careLeft(S,h,k)<0).map(k=>`<span class="warn">${G.CARE[k].l} en retard</span>`).join('')}${G.rivalNeighbors(S,h).map(f=>`<span class="bad">Voisin de ${esc(f.name)}</span>`).join('')}</p>
  <p class="hint">${esc(h.race)}, ${h.sex.toLowerCase()} de ${h.age} ans, ${h.weight} kg, caractère ${h.temper}${h.lam?', sensible à la fourbure':''} · ${o?`propriétaire : ${esc(o.name)}, pension ${o.pens==='box'?'box':'pré'}${o.travail?' avec travail':''}`:'cheval de club'}</p>
  <div class="cols3"><div><h3>État</h3>${stat('Santé',h.health)}${stat('Moral',h.moral)}${stat('Corps',100-Math.abs(h.corp-52)*2.5,0,G.corpLabel(h.corp))}${stat('Condition',h.fitness)}${stat('Fatigue',h.fatigue,1)}${stat('CSO',h.cso)}${stat('Dressage',h.dress)}
  <p class="hint">${h.housing==='box'?(h.boxDays?`${h.boxDays} jour(s) sans sortir.`:'Est sorti hier.'):h.housing==='stab'?'Vit en groupe en stabulation.':'Vit au pré.'} ${h.bal?`Hier, sa ration couvrait ${Math.round(h.bal*100)} % de ses besoins.`:''}</p></div>
@@ -287,6 +309,7 @@ function horseDetail(h){const o=h.owner?G.rider(S,h.owner):null,need=Math.round(
  <div><h3>Soins</h3><table class="care"><tbody>${Object.keys(G.CARE).map(k=>{const left=G.careLeft(S,h,k);return`<tr><td>${G.CARE[k].l}</td><td class="${left<0?'badc':left<10?'warnc':''}">${left<0?`en retard de ${-left} j`:`dans ${left} j`}</td><td><button class="btn sm" data-act="care:${h.id}:${k}">${G.CARE[k].act(h)}${o?'':` · ${G.CARE[k].p(h)} €`}</button></td></tr>`}).join('')}<tr><td>Ostéopathe</td><td>fatigue −20</td><td><button class="btn sm" data-act="osteo:${h.id}">Faire venir${o?'':' · 70 €'}</button></td></tr></tbody></table>
  ${h.conds.length?`<h3>Santé</h3><ul class="list">${h.conds.map((c,i)=>`<li><b>${G.COND[c.t].l}</b>${c.why?` (${esc(c.why)})`:''} · ${c.treated?`en soins, encore ${c.left} j`:`<button class="btn sm danger" data-act="treat:${h.id}:${i}">Appeler le véto</button>`}</li>`).join('')}</ul>`:''}
  ${o?'<p class="hint">Soins refacturés à la propriétaire, mais c’est à toi de les organiser.</p>':''}</div></div>
+ ${weekHtml(h)}
  <h3>Les 90 derniers jours</h3><div class="fig sm" data-chart="horse:${h.id}"><svg></svg></div><p class="legend"><i style="background:var(--green)"></i>Santé <i style="background:var(--blue)"></i>Moral <i style="background:var(--sand)"></i>Condition physique</p></section>`}
 
 /* ---------- Graphiques ---------- */
@@ -329,7 +352,9 @@ function updEst(id){const f=document.getElementById('ev-'+id),out=document.getEl
  out.className='est '+(warn.length||e.label==='Pas prêt'?'badc':e.label==='Juste'?'warnc':'okc')}
 function act(a){const[k,x,y]=a.split(':');let msg='';
  switch(k){
-  case'tab':tab=x;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'tab':tab=x;moreOpen=false;break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'dupar':msg=G.duplicateParcel(S,x)||'Parcelle dupliquée : même surface, même type. Elle apparaît sur le plan.';break;
+  case'selb':selB=x;break;
   case'selh':selH=+x||null;tab='chevaux';break;
   case'treat':G.treat(S,+x,+y);msg='Le vétérinaire est passé.';break;
   case'care':G.doCare(S,+x,y);msg='Soin effectué.';break;case'careall':G.careAll(S);msg='Le maréchal, le dentiste et le vétérinaire ont fait leur tournée.';break;case'osteo':G.osteo(S,+x);msg='Séance d’ostéopathie faite.';break;
@@ -343,12 +368,13 @@ function act(a){const[k,x,y]=a.split(':');let msg='';
   case'buy':msg=G.buyHorse(S,+x)||'Le cheval arrive à l’écurie. Vérifie ses vaccins !';break;case'sell':G.sellHorse(S,+x);selH=null;msg='Cheval vendu.';break;
   case'prices':for(const p of['box','stab','pre','travail','forfait']){const v=Math.round(+$('#p-'+p).value);if(v>0)S.price[p]=v}msg='Nouveaux tarifs appliqués.';break;
   case'export':{const t=$('#savebox');t.value=JSON.stringify(S);t.select();try{navigator.clipboard.writeText(t.value).catch(()=>{})}catch(e){}return}
-  case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=o;msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
+  case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=G.migrate(o);msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
   case'new':if(!confirmNew&&!S.over){confirmNew=true;tab='journal';break}confirmNew=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;showSetup();return;
   case'cancelnew':confirmNew=false;break}
- if(msg)flash=esc(msg);save();render()}
+ if(msg)flash=esc(msg);G.assignBoxes(S);save();render()}
 function chg(c,el){const[k,x]=c.split(':'),h=x&&/^\d+$/.test(x)?S.horses.find(z=>z.id===+x):null;
  switch(k){case'pol':S.policy.sortie=el.value;break;case'teach':S.teach=el.checked;break;case'mymax':S.myMax=Math.max(4,Math.min(16,+el.value||10));break;case'off':{const st=S.staff.find(z=>z.id===+x);if(st)st.off=+el.value;break}case'vac':S.policy.vacances=el.value;break;case'stest':if(el.id==='s-type')$('#s-price').value=G.STYPES[el.value].ref;updStage();return;case'popen':{const p=G.parcel(S,x);if(p)p.open=el.checked;break}case'hous':flash=esc(G.setHousing(S,h,el.value));break;case'turn':h.parcel=el.value||null;break;
+  case'boxput':if(el.value)G.setBox(S,+el.value,x);break;
   case'plan':h.plan=el.value;break;case'disc':h.disc=el.value;break;
   case'foin':h.ration.foin=Math.max(0,Math.min(20,+el.value||0));break;case'gran':h.ration.gran=Math.max(0,Math.min(6,+el.value||0));break;
   case'est':updEst(+x);return;case'hostest':updHost();return}
@@ -361,7 +387,7 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');i
 
 /* ---------- Démarrage ---------- */
 /*SETUP*/
-async function boot(){S=loadSave();if(!S||S.v!==5){S=null;showSetup();return}render();await fetchWeather();const n=catchUp();if(n)flash=`${n} jour(s) se sont écoulés depuis ta dernière visite. Le bilan est ci-dessous.`;save();render()}
+async function boot(){S=loadSave();if(S&&S.v===5)G.migrate(S);if(!S||S.v!==6){S=null;showSetup();return}render();await fetchWeather();const n=catchUp();if(n)flash=`${n} jour(s) se sont écoulés depuis ta dernière visite. Le bilan est ci-dessous.`;save();render()}
 setInterval(()=>{if(S&&S.mode==='reel'&&todayISO()>S.date){catchUp();fetchWeather().then(()=>{save();render()})}},60000);
 boot();
 }
