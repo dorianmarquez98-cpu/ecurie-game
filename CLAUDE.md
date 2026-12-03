@@ -40,17 +40,18 @@ en simulant des années sous Node.
 ### L’état de la partie (`S`)
 
 Objet JSON unique, sauvegardé dans `localStorage` sous la clé `ecurie-sim-v1`.
-**`S.v` est le numéro de version du format** (actuellement **5**). Toute modification de la
-forme de `S` doit incrémenter `S.v` dans `newGame` **et** le test `S.v!==5` dans `boot()`
-(`ui.js`), sinon une ancienne sauvegarde plante au chargement. Idéalement, écrire une
+**`S.v` est le numéro de version du format** (actuellement **6**). Toute modification de la
+forme de `S` doit incrémenter `S.v` dans `newGame` **et** le test `S.v!==6` dans `boot()`
+(`ui.js`), et ajouter la migration correspondante dans `GAME.migrate`, sinon une ancienne sauvegarde plante au chargement. Idéalement, écrire une
 migration plutôt que de repartir de zéro.
 
 Principaux champs :
 - `date` (ISO), `start`, `mode` (`accel` = temps accéléré, `reel` = un jour réel par jour de jeu), `seed` (RNG déterministe, `rnd(S)`).
-- `fac` : installations — `boxes`, `arenas[]` (taille, sol `sable|fibre|herbe`, drainage 1-3), `maneges[]`, `parcels[]` (ha, type `pre|paddock|hiver`, abri, herbe, boue, usure, ouverte), `stabs[]` (places, m², parcelle d’accès), `parking`, `clubhouse`, `obstacles`, `rond`, `water`, `works[]` (chantiers).
+- `fac` : installations — `boxes` (nombre) et `bx[]` (les boxes : `id` A1…, `big` 4 × 4 m, `pad` paddock attenant, `inf` infirmerie), `arenas[]` (taille, sol `sable|fibre|herbe`, drainage 1-3), `maneges[]`, `parcels[]` (ha, type `pre|paddock|hiver`, abri, herbe, boue, usure, ouverte), `stabs[]` (places, m², parcelle d’accès), `parking`, `clubhouse`, `obstacles`, `rond`, `water`, `works[]` (chantiers).
 - `ground` : humidité du sol, eau de chaque carrière (`aw`), gel, sucres de l’herbe.
-- `horses[]` : santé, moral, corps (`corp`, 52 = idéal), condition, fatigue, niveaux CSO/dressage, robe (`coat` 0-8), marques, hébergement (`box|stab|pre` + `stab`/`parcel`), ration, plan de travail, soins (`care`), pathologies (`conds`), historique `hh` (90 j).
+- `horses[]` : santé, moral, corps (`corp`, 52 = idéal), condition, fatigue, niveaux CSO/dressage, robe (`coat` 0-8), marques, hébergement (`box|stab|pre` + `stab`/`parcel`, et `box` = identifiant du box occupé), ration, plan de travail, soins (`care`), pathologies (`conds`), historique `hh` (90 j).
 - `riders[]` (propriétaires, élèves de concours, moniteurs), `reprises[]`, `staff[]` (rôle, contrat `salarie|freelance|apprenti`, salaire ou tarif horaire, jour de repos `off`, congés, fatigue `fat`, arrêt `sick`, heures de la semaine `wh`).
+- `rivals` : paires d’identifiants de chevaux qui ne s’entendent pas (voisins de box : moral en baisse, plaies).
 - `me` : fatigue et arrêt du gérant, `myMax` (heures/jour acceptées), `teach` (le gérant enseigne).
 - `stock`, `orders`, `market`, `ledger` (écritures comptables), `hist` (séries pour graphiques), `log` (journal), `events`/`engag`/`results` (concours), `hosted` (concours organisés), `stages`, `prospects`, `layout` (plan de la propriété, cases de 5 m).
 
@@ -114,7 +115,7 @@ Points connus à reprendre :
 ## Feuille de route (validée pendant la conception)
 
 Maquettes de référence dans `design/maquettes/` (voir `design/LISEZMOI.md`) :
-1. **Attribution des boxes** : un box précis par cheval (A1…B14), tailles 3 × 3,5 / 4 × 4 m, box à paddock attenant, infirmerie, voisins qui ne s’entendent pas (moral, plaies), grand cheval dans un petit box (fatigue). Maquettes : `Boxes.dc.html`, `Mobile-Boxes.dc.html`.
+1. ~~**Attribution des boxes**~~ — **fait** : onglet « Boxes » (`TABS.boxes`), moteur `assignBoxes`/`setBox`/`rivalNeighbors`, test `tests/boxes.js`. Reste : effet du paddock attenant (sortie sans personnel), box à louer pour concours, rivalités visibles dès la fiche cheval.
 2. **Version mobile web** : barre d’onglets en bas (Accueil, Chevaux, Boxes, Équipe, Plus), actions principales au-dessus, listes plutôt que tableaux. Maquettes `Mobile-*.dc.html`.
 3. Fiche cheval enrichie (onglets, semaine du cheval) et frise « Aujourd’hui » de l’accueil, selon les maquettes.
 4. Modifier les installations en cours de partie (au-delà des investissements).

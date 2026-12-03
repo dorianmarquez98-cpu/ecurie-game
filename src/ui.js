@@ -1,6 +1,6 @@
 {
 const G=GAME,KEY='ecurie-sim-v1';
-let S=null,tab='accueil',selH=null,flash='',confirmNew=false;
+let S=null,tab='accueil',selH=null,selB=null,flash='',confirmNew=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=G.eur,kg=G.fmtKg,DOW=G.DOW;
@@ -76,7 +76,7 @@ const HOLN={Toussaint:'de la Toussaint','Noël':'de Noël',Hiver:'d’hiver',Pri
 const opt=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`;
 
 /* ---------- Structure ---------- */
-const TABN=[['accueil','Accueil'],['chevaux','Chevaux'],['cavaliers','Cavaliers'],['stages','Stages'],['equipe','Équipe'],['stocks','Stocks'],['concours','Concours'],['installations','Installations'],['finances','Finances'],['journal','Journal']];
+const TABN=[['accueil','Accueil'],['chevaux','Chevaux'],['boxes','Boxes'],['cavaliers','Cavaliers'],['stages','Stages'],['equipe','Équipe'],['stocks','Stocks'],['concours','Concours'],['installations','Installations'],['finances','Finances'],['journal','Journal']];
 let view=null,isoSel=null,isoEdit=false,isoLastT=-1,isoTC={k:null,v:null};
 const spark=(a,inv)=>{if(a.length<2)return'';const lo=Math.min(...a),hi=Math.max(...a),r=hi-lo||1;return`<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(22-(v-lo)/r*20).toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`};
 function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==='reel',hs=S.hist.slice(-60);
@@ -140,6 +140,18 @@ function hero(){const fc=G.forecast(S,7),t=fc[0],w=t.w,[lab,k]=G.wxInfo(w.code),
 
 /* ---------- Onglets ---------- */
 const TABS={
+boxes(){const bx=S.fac.bx,sel=G.boxOf(S,selB)||bx[0],occ=G.boxHorse(S,sel.id),A=G.alive(S),boxed=A.filter(h=>h.housing==='box');
+ const warn=h=>{const f=G.rivalNeighbors(S,h)[0];return f?`Ne s’entend pas avec ${f.name}`:G.needsBig(h)&&!G.boxOf(S,h.box)?.big?'Box petit pour ce cheval':''};
+ const card=b=>{const h=G.boxHorse(S,b.id),w=h?warn(h):'';return`<button class="bxc${h&&h.out?' out':''}${w?' foe':''}" data-act="selb:${b.id}" aria-pressed="${b.id===sel.id}" aria-label="Box ${b.id}, ${h?esc(h.name):'libre'}${w?', '+esc(w):''}"><span class="bxn"><span>${b.id}</span><span>${b.inf?'infirmerie':b.big?'grand':b.pad?'paddock':''}</span></span>${h?`${PORTRAIT.svg(h,48)}<b>${esc(h.name)}</b><small>${h.out?'Dehors':'Au box'}</small>`:'<span class="bxe">Libre</span>'}${w?`<em>${esc(w)}</em>`:''}</button>`};
+ const half=bx.filter(b=>b.id[0]===bx[0].id[0]),rest=bx.filter(b=>!half.includes(b));
+ const w=occ?warn(occ):'',sick=occ&&G.wantsInf(occ)&&!sel.inf;
+ return`<div class="grid2"><section class="card"><h2>Les boxes</h2><p class="sum">${boxed.length} occupés sur ${bx.length} · ${boxed.filter(h=>h.out).length} dehors en ce moment</p>
+ <div class="bxg">${half.map(card).join('')}</div><div class="bxa">Allée centrale</div><div class="bxg">${rest.map(card).join('')}</div>
+ <p class="hint">Grand box : 4 × 4 m. Box standard : 3 × 3,5 m. Les chevaux de ${G.BIGKG} kg et plus y sont plus à l’aise.</p></section>
+ <section class="card"><p class="hint">Box sélectionné</p><h2>Box ${sel.id}</h2><p class="sum">${sel.big?'4 × 4 m':'3 × 3,5 m'}${sel.inf?' · infirmerie, sol souple':''}${sel.pad?' · paddock attenant':''}</p>
+ ${occ?`<p><b>${esc(occ.name)}</b>, ${esc(occ.race)}, ${occ.weight} kg · santé ${Math.round(occ.health)} · moral ${Math.round(occ.moral)}</p>${w?`<p class="badc">${esc(w)}. Échange-le avec un autre cheval.</p>`:''}${sick?'<p class="warnc">Ce cheval est en soins : l’infirmerie l’aiderait à guérir.</p>':''}<p><button class="btn sm" data-act="selh:${occ.id}">Voir la fiche</button></p>`:'<p class="empty">Box libre.</p>'}
+ <label class="field"><span>${occ?'Échanger avec':'Installer'}</span><select data-chg="boxput:${sel.id}"><option value="">Choisir un cheval</option>${boxed.filter(h=>h!==occ).map(h=>`<option value="${h.id}">${esc(h.name)} (box ${h.box||'—'})</option>`).join('')}</select></label>
+ <p class="hint">Deux chevaux qui ne s’entendent pas côte à côte : coups dans la cloison, moral en baisse, plaies. Un grand cheval dans un petit box se fatigue davantage. Les chevaux en soins guérissent mieux à l’infirmerie.</p></section></div>`},
 accueil(al){const y=S.yday,ylog=y?S.log.filter(l=>l.d===y.d):[],wd=G.dow(S.date),today=S.reprises.filter(R=>R.day===wd&&R.size>0),fc=G.forecast(S,1)[0];
  const soon=S.engag.filter(e=>G.daysBetween(S.date,e.d)<=7).sort((a,b)=>a.d<b.d?-1:1);
  return`<div class="grid2"><section class="card"><h2>À faire</h2>${al.length?`<ul class="alerts">${al.map(a=>`<li class="${a.k}"><span>${esc(a.t)}</span><button class="btn sm" data-act="${a.act}">${esc(a.btn)}</button></li>`).join('')}</ul>`:'<p class="empty">Rien d’urgent. Les chevaux te disent merci.</p>'}</section>
@@ -330,6 +342,7 @@ function updEst(id){const f=document.getElementById('ev-'+id),out=document.getEl
 function act(a){const[k,x,y]=a.split(':');let msg='';
  switch(k){
   case'tab':tab=x;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'selb':selB=x;break;
   case'selh':selH=+x||null;tab='chevaux';break;
   case'treat':G.treat(S,+x,+y);msg='Le vétérinaire est passé.';break;
   case'care':G.doCare(S,+x,y);msg='Soin effectué.';break;case'careall':G.careAll(S);msg='Le maréchal, le dentiste et le vétérinaire ont fait leur tournée.';break;case'osteo':G.osteo(S,+x);msg='Séance d’ostéopathie faite.';break;
@@ -343,12 +356,13 @@ function act(a){const[k,x,y]=a.split(':');let msg='';
   case'buy':msg=G.buyHorse(S,+x)||'Le cheval arrive à l’écurie. Vérifie ses vaccins !';break;case'sell':G.sellHorse(S,+x);selH=null;msg='Cheval vendu.';break;
   case'prices':for(const p of['box','stab','pre','travail','forfait']){const v=Math.round(+$('#p-'+p).value);if(v>0)S.price[p]=v}msg='Nouveaux tarifs appliqués.';break;
   case'export':{const t=$('#savebox');t.value=JSON.stringify(S);t.select();try{navigator.clipboard.writeText(t.value).catch(()=>{})}catch(e){}return}
-  case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=o;msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
+  case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=G.migrate(o);msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
   case'new':if(!confirmNew&&!S.over){confirmNew=true;tab='journal';break}confirmNew=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;showSetup();return;
   case'cancelnew':confirmNew=false;break}
- if(msg)flash=esc(msg);save();render()}
+ if(msg)flash=esc(msg);G.assignBoxes(S);save();render()}
 function chg(c,el){const[k,x]=c.split(':'),h=x&&/^\d+$/.test(x)?S.horses.find(z=>z.id===+x):null;
  switch(k){case'pol':S.policy.sortie=el.value;break;case'teach':S.teach=el.checked;break;case'mymax':S.myMax=Math.max(4,Math.min(16,+el.value||10));break;case'off':{const st=S.staff.find(z=>z.id===+x);if(st)st.off=+el.value;break}case'vac':S.policy.vacances=el.value;break;case'stest':if(el.id==='s-type')$('#s-price').value=G.STYPES[el.value].ref;updStage();return;case'popen':{const p=G.parcel(S,x);if(p)p.open=el.checked;break}case'hous':flash=esc(G.setHousing(S,h,el.value));break;case'turn':h.parcel=el.value||null;break;
+  case'boxput':if(el.value)G.setBox(S,+el.value,x);break;
   case'plan':h.plan=el.value;break;case'disc':h.disc=el.value;break;
   case'foin':h.ration.foin=Math.max(0,Math.min(20,+el.value||0));break;case'gran':h.ration.gran=Math.max(0,Math.min(6,+el.value||0));break;
   case'est':updEst(+x);return;case'hostest':updHost();return}
@@ -361,7 +375,7 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');i
 
 /* ---------- Démarrage ---------- */
 /*SETUP*/
-async function boot(){S=loadSave();if(!S||S.v!==5){S=null;showSetup();return}render();await fetchWeather();const n=catchUp();if(n)flash=`${n} jour(s) se sont écoulés depuis ta dernière visite. Le bilan est ci-dessous.`;save();render()}
+async function boot(){S=loadSave();if(S&&S.v===5)G.migrate(S);if(!S||S.v!==6){S=null;showSetup();return}render();await fetchWeather();const n=catchUp();if(n)flash=`${n} jour(s) se sont écoulés depuis ta dernière visite. Le bilan est ci-dessous.`;save();render()}
 setInterval(()=>{if(S&&S.mode==='reel'&&todayISO()>S.date){catchUp();fetchWeather().then(()=>{save();render()})}},60000);
 boot();
 }

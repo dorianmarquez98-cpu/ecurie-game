@@ -245,6 +245,35 @@ function freePlace(S,kind){const o=occupancy(S);
  return ps.length?{housing:'pre',parcel:ps[0].p.id}:null}
 const defaultTurnout=S=>(S.fac.parcels.find(p=>p.type==='paddock')||S.fac.parcels.find(p=>p.type==='pre')||S.fac.parcels[0]||{}).id||null;
 
+/* ---------- Boxes : un box précis par cheval ---------- */
+const BIGKG=560;
+function mkBoxList(n){const out=[],half=Math.ceil(n/2);
+ for(let i=0;i<n;i++){const row=i<half?'A':'B';out.push({id:row+(i+1),big:i%3===1||i===half,pad:i===0,inf:i===half&&n>=6})}return out}
+const boxOf=(S,id)=>id?S.fac.bx.find(b=>b.id===id)||null:null;
+function boxNeighbors(S,id){const bx=S.fac.bx,i=bx.findIndex(b=>b.id===id),r=[];
+ for(const d of[-1,1]){const b=bx[i+d];if(b&&b.id[0]===id[0])r.push(b)}return r}
+const boxHorse=(S,id)=>S.horses.find(h=>h.alive&&h.housing==='box'&&h.box===id)||null;
+const areRivals=(S,a,b)=>S.rivals.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+function rivalNeighbors(S,h){if(h.housing!=='box'||!h.box)return[];
+ return boxNeighbors(S,h.box).map(b=>boxHorse(S,b.id)).filter(g=>g&&areRivals(S,h.id,g.id))}
+const needsBig=h=>h.weight>=BIGKG;
+const wantsInf=h=>h.conds.some(c=>COND[c.t].box);
+function assignBoxes(S){const A=alive(S).filter(h=>h.housing==='box'),taken=new Set();
+ for(const h of alive(S)){if(h.housing!=='box')h.box=null}
+ for(const h of A){const b=boxOf(S,h.box);if(b&&!taken.has(b.id))taken.add(b.id);else h.box=null}
+ for(const h of A.filter(x=>!x.box).sort((a,b)=>b.weight-a.weight)){
+  const sc=b=>(wantsInf(h)?(b.inf?0:5):(b.inf?6:0))+(needsBig(h)?(b.big?0:4):(b.big?1:0))+boxNeighbors(S,b.id).filter(n=>{const g=boxHorse(S,n.id);return g&&areRivals(S,h.id,g.id)}).length*8;
+  const free=S.fac.bx.filter(b=>!taken.has(b.id)).sort((a,b)=>sc(a)-sc(b));
+  if(free.length){h.box=free[0].id;taken.add(h.box)}}}
+function setBox(S,hid,bid){const h=S.horses.find(x=>x.id===hid&&x.alive),b=boxOf(S,bid);
+ if(!h||h.housing!=='box'||!b)return'';const g=boxHorse(S,bid);if(g===h)return'';
+ if(g)g.box=h.box;h.box=bid;return''}
+function seedRivals(S,h){const others=S.horses.filter(x=>x.alive&&x!==h&&x.housing==='box');
+ if(others.length&&rnd(S)<.12){const g=pick(S,others);S.rivals.push([h.id,g.id])}}
+function migrate(S){if(S.v===5){S.fac.bx=mkBoxList(S.fac.boxes);S.rivals=[];
+  for(const h of S.horses){h.box=null}assignBoxes(S);
+  for(const h of S.horses.filter(x=>x.alive))seedRivals(S,h);S.v=6}return S}
+
 function mkHorse(S,p,start){const race=RACES.find(r=>r[0]===p.race)||(p.race?[p.race,p.weight||500,0]:pick(S,RACES));
  const h=Object.assign({id:S.nextId++,race:race[0],age:ri(S,6,16),sex:pick(S,['Hongre','Jument','Hongre']),weight:race[1]+ri(S,-20,20),owner:null,housing:'box',stab:null,parcel:null,health:96,corp:52,moral:70,fitness:40,fatigue:10,cso:40,dress:35,lam:race[2]===1&&rnd(S)<.5,temper:'calme',shod:true,conds:[],boxDays:0,plan:'normal',disc:'cso',out:true,coat:ri(S,0,8),alive:true},p);
  if(!p.plan&&!h.owner)h.plan='leger';
@@ -252,7 +281,7 @@ function mkHorse(S,p,start){const race=RACES.find(r=>r[0]===p.race)||(p.race?[p.
  if(!p.ration)h.ration={foin:Math.round(h.weight*.017*2)/2,gran:h.housing==='box'?1.5:.3};
  const st=start||S.date;
  h.care={farrier:addDays(st,-ri(S,5,45)),vaccin:addDays(st,-ri(S,60,330)),vermif:addDays(st,-ri(S,15,100)),dentist:addDays(st,-ri(S,90,350))};
- S.horses.push(h);return h}
+ S.horses.push(h);if(S.rivals&&h.housing==='box')seedRivals(S,h);return h}
 const pname=S=>pick(S,FIRST)+' '+pick(S,LAST);
 function marketHorses(S){const used=new Set(S.horses.map(h=>h.name));S.horseMarket=[0,1,2].map(()=>{const race=pick(S,RACES),cso=ri(S,25,65),dress=ri(S,25,60),age=ri(S,5,17);
  let nm=pick(S,HNAMES),t=0;while(used.has(nm)&&t++<20)nm=pick(S,HNAMES);used.add(nm);
@@ -338,9 +367,9 @@ function checkConfig(c){const err=[],warn=[],F=c.fac,H=c.horses,num=x=>+x||0;
 
 /* ---------- Nouvelle partie ---------- */
 function newGame(cfg){const o=JSON.parse(JSON.stringify(cfg)),F=o.fac,num=x=>+x||0;
- const S={v:5,teach:!!o.teach,myMax:Math.max(4,Math.min(16,num(o.myHours)||10)),me:{fat:20,sick:0,wh:0},stages:[],name:String(o.name).trim().slice(0,40),loc:o.loc,mode:o.mode,seed:(o.seed??(Date.now()%2147483647))|0,start:o.start,date:o.start,money:num(o.money),rep:50,self:num(o.self),
+ const S={v:6,rivals:[],teach:!!o.teach,myMax:Math.max(4,Math.min(16,num(o.myHours)||10)),me:{fat:20,sick:0,wh:0},stages:[],name:String(o.name).trim().slice(0,40),loc:o.loc,mode:o.mode,seed:(o.seed??(Date.now()%2147483647))|0,start:o.start,date:o.start,money:num(o.money),rep:50,self:num(o.self),
   wx:{days:{},anom:0,wet:false,last:null,real:false,note:''},
-  fac:{boxes:num(F.boxes),water:!!F.water,rond:!!F.rond,arenas:F.arenas.map(a=>({id:a.id,name:a.name||'Carrière',size:a.size,surf:a.surf||'sable',drain:num(a.drain)||1})),maneges:F.maneges.map(a=>({id:a.id,name:a.name||'Manège',size:a.size})),parking:num(F.parking),clubhouse:!!F.clubhouse,obstacles:!!F.obstacles,works:[],
+  fac:{boxes:num(F.boxes),bx:mkBoxList(num(F.boxes)),water:!!F.water,rond:!!F.rond,arenas:F.arenas.map(a=>({id:a.id,name:a.name||'Carrière',size:a.size,surf:a.surf||'sable',drain:num(a.drain)||1})),maneges:F.maneges.map(a=>({id:a.id,name:a.name||'Manège',size:a.size})),parking:num(F.parking),clubhouse:!!F.clubhouse,obstacles:!!F.obstacles,works:[],
    stabs:F.stabs.map(s=>({id:s.id,name:s.name||'Stabulation',cap:num(s.cap),m2:num(s.m2),parcel:s.parcel||null})),
    parcels:F.parcels.map(p=>({id:p.id,name:p.name||'Pré',ha:Math.max(.05,num(p.ha)),type:p.type,abri:!!p.abri,open:true,grass:p.type==='hiver'?0:p.type==='paddock'?25:45,damage:p.type==='hiver'?0:15,mud:30,regUntil:null}))},
   ground:{soil:45,aw:Object.fromEntries(F.arenas.map(a=>[a.id,30])),frozen:false,sugar:'faible'},hosted:[],policy:{sortie:'auto',vacances:o.vacances==='suspendre'?'suspendre':'maintenir'},price:{...BASE,...o.price},charges:{...o.charges},
@@ -357,7 +386,7 @@ function newGame(cfg){const o=JSON.parse(JSON.stringify(cfg)),F=o.fac,num=x=>+x|
   if(s.role==='moniteur'){st.contract=s.contract||'salarie';st.rate=num(s.rate)||FREERATE;if(st.contract==='freelance')st.salary=0;S.riders.push({id:S.nextId++,kind:'moniteur',staff:st.id,name:`${st.name} (${st.contract==='apprenti'?'apprenti':'moniteur'})`,level:st.contract==='apprenti'?62:78,sat:70,inj:0})}}
  for(const R of o.reprises||[])S.reprises.push({id:S.nextId++,label:R.label||'Reprise',day:num(R.day),hour:R.hour||'',lvl:num(R.lvl),size:num(R.size),cap:Math.max(num(R.cap),num(R.size)),sat:62});
  S.layout=o.layout?JSON.parse(JSON.stringify(o.layout)):{};
- marketHorses(S);ensureEvents(S);
+ assignBoxes(S);marketHorses(S);ensureEvents(S);
  const nc=S.horses.filter(h=>!h.owner).length,np=S.riders.filter(r=>r.kind==='proprio').length,ne=S.reprises.reduce((a,R)=>a+R.size,0);
  S.log.unshift({d:S.date,t:`Bienvenue à ${S.name} ! ${S.horses.length} chevaux (${nc} de club, ${np} de propriétaires)${ne?` et ${ne} élèves`:''} comptent sur toi.`,k:'good'});
  return S}
@@ -431,7 +460,7 @@ const INV={
  clubhouse:{l:'Club-house et buvette',c:35000,ok:S=>!S.fac.clubhouse,run:S=>{S.fac.clubhouse=true},d:'Les clients restent, la buvette rapporte trois fois plus les jours de concours.'},
  obstacles:{l:'Parc d’obstacles de concours',c:12000,ok:S=>!S.fac.obstacles,run:S=>{S.fac.obstacles=true},d:'Plus besoin d’en louer pour organiser un CSO.'},
  rond:{l:'Rond de longe',c:4500,ok:S=>!S.fac.rond,run:S=>{S.fac.rond=true},d:'Permet un travail léger à normal quand la carrière est fermée (sauf gel et orage).'},
- boxes:{l:'Deux boxes supplémentaires',c:7500,ok:()=>true,run:S=>{S.fac.boxes+=2},d:'Plus de place pour des pensions au box.'},
+ boxes:{l:'Deux boxes supplémentaires',c:7500,ok:()=>true,run:S=>{const r=S.fac.bx[S.fac.bx.length-1].id[0];for(let i=0;i<2;i++)S.fac.bx.push({id:r+(S.fac.bx.length+1),big:i===0,pad:false,inf:false});S.fac.boxes+=2},d:'Plus de place pour des pensions au box.'},
  stab:{l:'Stabulation de 6 places (90 m²)',c:16000,ok:S=>S.fac.parcels.length>0,run:S=>{S.fac.stabs.push({id:'s'+S.nextId++,name:`Stabulation ${S.fac.stabs.length+1}`,cap:6,m2:90,parcel:defaultTurnout(S)})},d:'Vie en groupe avec accès à une parcelle : excellent pour le moral, moins de paille qu’au box.'},
  water:{l:'Abreuvoirs antigel',c:1800,ok:S=>!S.fac.water,run:S=>{S.fac.water=true},d:'L’eau ne gèle plus : moins de coliques par grand froid.'},
  land:{l:'Louer 2 ha de pré',c:300,ok:()=>true,run:S=>{S.fac.parcels.push({id:'p'+S.nextId++,name:`Pré loué ${S.fac.parcels.filter(p=>p.name.startsWith('Pré loué')).length+1}`,ha:2,type:'pre',abri:false,open:true,grass:40,damage:10,mud:30,regUntil:null});S.charges.fermage=(S.charges.fermage||0)+80},d:'Frais de bail 300 €, puis 80 € de fermage par mois.'}};
@@ -439,7 +468,7 @@ function arenaWork(S,id,kind){const a=S.fac.arenas.find(x=>x.id===id);if(!a||a.s
  if(kind==='drain'){if(a.drain>=3)return'Drainage déjà au maximum.';const c=Math.round((4000+6*m2)/100)*100;pay(S,-c,`Drainage — ${a.name}`,'Investissements');a.drain++;S.ground.aw[a.id]=Math.max(0,(S.ground.aw[a.id]||0)-20);return''}
  if(a.surf==='fibre')return'Déjà en sable fibré.';const c=Math.round(10*m2/100)*100;pay(S,-c,`Sable fibré — ${a.name}`,'Investissements');a.surf='fibre';return''}
 const arenaWorkCost=(a,kind)=>{const m2=dims(a.size).m2;return kind==='drain'?Math.round((4000+6*m2)/100)*100:Math.round(10*m2/100)*100};
-function invest(S,k){const I=INV[k];if(!I||!I.ok(S))return'Pas possible pour le moment.';pay(S,-I.c,I.l,'Investissements');I.run(S);return''}
+function invest(S,k){const I=INV[k];if(!I||!I.ok(S))return'Pas possible pour le moment.';pay(S,-I.c,I.l,'Investissements');I.run(S);assignBoxes(S);return''}
 function regarnir(S,pid){const p=parcel(S,pid);if(!p||p.type==='hiver'||p.regUntil)return'Pas possible sur cette parcelle.';if(!regSeason(S))return'On ressème en mars-avril ou en septembre-octobre.';
  const c=Math.round(400*p.ha);pay(S,-c,`Hersage et regarnissage — ${p.name}`,'Investissements');p.damage=Math.max(0,p.damage-50);p.open=false;p.regUntil=addDays(S.date,21);return''}
 function loan(S){if(S.loans.length>=2)return'La banque refuse un troisième prêt.';S.money+=50000;S.ledger.unshift({d:S.date,amt:50000,label:'Prêt bancaire sur 10 ans',cat:'Emprunts'});S.loans.push({label:'Prêt 50 000 €',m:510,left:120});return''}
@@ -451,14 +480,14 @@ function fire(S,id){const s=S.staff.find(x=>x.id===id);if(!s)return;if(s.salary)
  S.staff=S.staff.filter(x=>x!==s);S.riders=S.riders.filter(r=>r.staff!==id)}
 function buyHorse(S,i){const m=S.horseMarket[i];if(!m)return'';const pl=freePlace(S,'box')||freePlace(S,'stab')||freePlace(S,'pre');if(!pl)return'Plus aucune place pour un cheval.';
  pay(S,-m.price,`Achat de ${m.name}`,'Investissements');const h=mkHorse(S,{...m,...pl,shod:pl.housing==='box',health:92,moral:60,fitness:35});
- h.care.vaccin=addDays(S.date,-ri(S,30,200));S.horseMarket.splice(i,1);return''}
+ h.care.vaccin=addDays(S.date,-ri(S,30,200));S.horseMarket.splice(i,1);assignBoxes(S);return''}
 function sellHorse(S,hid){const h=S.horses.find(x=>x.id===hid);if(!h||h.owner)return;const v=horseValue(h);pay(S,v,`Vente de ${h.name}`,'Investissements');
  S.horses=S.horses.filter(x=>x!==h);S.engag=S.engag.filter(e=>e.h!==hid)}
 function setHousing(S,h,val){const[k,id]=val.split(':'),o=occupancy(S);
  if(k==='box'){if(h.housing!=='box'&&o.box>=S.fac.boxes)return'Plus de box libre.';h.housing='box';h.stab=null;h.parcel=defaultTurnout(S)}
  else if(k==='stab'){const s=stab(S,id);if(!s)return'';if(h.stab!==id&&o.stab[id]>=s.cap)return`${s.name} est pleine.`;h.housing='stab';h.stab=id}
  else{const p=parcel(S,id);if(!p)return'';h.housing='pre';h.parcel=id;h.stab=null}
- return''}
+ assignBoxes(S);return''}
 function acceptProspect(S,id){const p=S.prospects.find(x=>x.id===id);if(!p)return'';const pl=freePlace(S,p.pens);if(!pl)return'Plus de place pour ce type de pension.';
  const r={id:S.nextId++,kind:'proprio',name:p.name,level:p.level,sat:65,travail:p.travail,inj:0,compet:p.compet};S.riders.push(r);
  const h=mkHorse(S,{...p.horse,owner:r.id,...pl,shod:p.pens==='box'});r.horse=h.id;S.prospects=S.prospects.filter(x=>x!==p);
@@ -491,7 +520,7 @@ function monthly(S,d){const L=(t,k)=>S.log.unshift({d,t,k}),C=S.charges;
  else if(S.money<-15000)L('La banque s’inquiète de ton découvert. Réduis les charges ou trouve des recettes.','bad')}
 
 /* ---------- La journée ---------- */
-function endDay(S){if(S.over)return;
+function endDay(S){if(S.over)return;assignBoxes(S);
  const d=S.date,w=getWx(S,d),m=mon(d),wd=dow(d),startLog=S.log.length;const L=(t,k='info')=>S.log.unshift({d,t,k});
  const T={d,lessons:0,cancel:0,falls:0,short:{},out:0};const F=S.fac,G=S.ground;
  for(const wk of F.works.filter(x=>d>=x.ready)){const sz=dims(wk.size).lab;
@@ -585,7 +614,11 @@ function endDay(S){if(S.over)return;
   const supply=h.ration.foin*ratio.foin*(.85+qual/700)+h.ration.gran*ratio.gran*1.35+grassKg;
   const needE=h.weight*.019*(h.housing==='pre'&&w.tmin<0&&!shelter?1.15:1)*(1+h.work*.06),bal=supply/needE;h.bal=bal;
   h.corp=clamp(h.corp+(bal-1)*1.6-(careOverdue(S,h,'vermif')?.08:0)-(careOverdue(S,h,'dentist')?.05:0));
+  const bxo=h.housing==='box'?boxOf(S,h.box):null,foes=rivalNeighbors(S,h),tight=!!bxo&&needsBig(h)&&!bxo.big,infOk=!!bxo&&bxo.inf&&wantsInf(h);
   let dm=0;
+  if(foes.length&&!h.out)dm-=1.5*foes.length;
+  if(tight&&!h.out){dm-=.4;h.fatigue=clamp(h.fatigue+2)}
+  if(infOk)h.health=clamp(h.health+.3);
   if(h.housing==='stab'){h.boxDays=0;dm+=h.out?1.4:.6;if(crowd)dm-=1}
   else{const rest=h.conds.some(c=>COND[c.t].box&&c.treated);if(h.out){h.boxDays=0;dm+=1.2}else if(rest){h.boxDays=Math.min(h.boxDays+1,2);dm-=.8}else{h.boxDays++;dm-=h.boxDays>1?1+h.boxDays*.6:.3}}
   if(T.short.paille&&h.housing!=='pre')dm-=2;if(T.short.foin)dm-=3;if(h.fatigue>75)dm-=2;dm-=(1-careQ)*12;
@@ -599,7 +632,7 @@ function endDay(S){if(S.over)return;
    ['toux',boxLike?(qual<55?.004:.0006)+(h.boxDays>3?.001:0)+(1-careQ)*.003:h.housing==='stab'&&qual<55?.0015:0,qual<55?'foin poussiéreux':'confinement au box'],
    ['tendinite',h.work>=2?(h.fatigue>60?.004:0)+(h.fitness<35&&h.I>=3?.006:0)+(G.soil<12&&h.lastPlace==='extérieur'?.003:0)+.0002:0,h.fatigue>60?'travail sur un cheval fatigué':h.fitness<35?'travail intensif sans condition physique':''],
    ['coupChaleur',w.tmax>31&&h.I>=2&&h.lastPlace!=='manège'?.02*(h.I-1)*(h.fitness<40?2:1):0,`travail par ${Math.round(w.tmax)} °C`],
-   ['plaie',(p?.0007+(p.dens>1.3?.001:0):0)+(crowd?.002:0),crowd?'stabulation trop petite pour le groupe':p&&p.dens>1.3?'parcelle surchargée':''],
+   ['plaie',(p?.0007+(p.dens>1.3?.001:0):0)+(crowd?.002:0)+(foes.length&&!h.out?.004:0),crowd?'stabulation trop petite pour le groupe':foes.length&&!h.out?'coups dans la cloison avec '+foes[0].name:p&&p.dens>1.3?'parcelle surchargée':''],
    ['grippe',careOverdue(S,h,'vaccin')?.0007+(flu?.03:0):(flu?.002:0),flu?'contagion dans l’écurie':'vaccin périmé']];
   for(const [t,pr,why] of R)if(pr>0&&!has(t)&&rnd(S)<pr)addCond(S,h,t,why,L);
   for(const c of h.conds){const D=COND[c.t];c.age++;
@@ -643,6 +676,8 @@ function endDay(S){if(S.over)return;
 
 /* ---------- Alertes ---------- */
 function alerts(S){const out=[],A=alive(S);
+ for(const h of A.filter(x=>x.housing==='box')){const f=rivalNeighbors(S,h)[0];if(f&&h.id<f.id)out.push({k:'warn',t:`${h.name} et ${f.name} ne s’entendent pas et sont voisins de box.`,act:'tab:boxes',btn:'Les séparer'});
+  const b=boxOf(S,h.box);if(b&&needsBig(h)&&!b.big&&A.filter(x=>x.housing==='box'&&x.weight>=BIGKG).length<=S.fac.bx.filter(x=>x.big).length)out.push({k:'warn',t:`${h.name} (${h.weight} kg) est dans un petit box.`,act:'tab:boxes',btn:'Changer de box'})}
  for(const h of A)h.conds.forEach((c,i)=>{if(!c.treated)out.push({k:'bad',t:`${h.name} : ${COND[c.t].l.toLowerCase()}${c.why?` (${c.why})`:''}`,act:`treat:${h.id}:${i}`,btn:`Appeler le véto${h.owner?'':` (${COND[c.t].vet} €)`}`})});
  const late=[];let lateCost=0;for(const h of A){const ks=Object.keys(CARE).filter(k=>careLeft(S,h,k)<0);if(ks.length){late.push(`${h.name} (${ks.map(k=>CARE[k].l.toLowerCase()).join(', ')})`);if(!h.owner)lateCost+=ks.reduce((a,k)=>a+CARE[k].p(h),0)}}
  if(late.length)out.push({k:'warn',t:`Soins en retard : ${late.join(' · ')}`,act:'careall',btn:`Tout faire (${eur(lateCost)} à ta charge)`});
@@ -666,6 +701,6 @@ function alerts(S){const out=[],A=alive(S);
  if(S.money<0)out.push({k:'bad',t:`Compte à découvert : ${eur(S.money)}`,act:'tab:finances',btn:'Finances'});
  return out}
 
-return{HRS,PKIND,people,dayTasks,allocate,workForecast,poseLeave,monday,CONTRACT,FREERATE,STYPES,holiday,teachersToday,stageEstimate,planStage,cancelStage,SIZES,SURF,dims,hostCaps,hostBudget,hostEvent,cancelHost,arenaWork,arenaWorkCost,addDays,daysBetween,dow,mon,clamp,fmtKg,eur,DOW,ITEMS,CARE,COND,LV,INV,BASE,ARENA,PTYPE,RACES,newGame,defaultConfig,checkConfig,endDay,getWx,mergeReal,wxInfo,forecast,scores,alerts,hw,corpLabel,housingLabel,
+return{HRS,PKIND,people,dayTasks,allocate,workForecast,poseLeave,monday,CONTRACT,FREERATE,STYPES,holiday,teachersToday,stageEstimate,planStage,cancelStage,SIZES,SURF,dims,hostCaps,hostBudget,hostEvent,cancelHost,arenaWork,arenaWorkCost,addDays,daysBetween,dow,mon,clamp,fmtKg,eur,DOW,ITEMS,CARE,COND,LV,INV,BASE,ARENA,PTYPE,RACES,newGame,defaultConfig,checkConfig,endDay,getWx,mergeReal,wxInfo,forecast,scores,alerts,hw,corpLabel,housingLabel,mkBoxList,boxOf,boxNeighbors,boxHorse,areRivals,rivalNeighbors,needsBig,wantsInf,assignBoxes,setBox,migrate,BIGKG,
  careLeft,careOverdue,compEstimate,engage,treat,doCare,careAll,osteo,order,invest,regarnir,regSeason,loan,hire,fire,buyHorse,sellHorse,setHousing,acceptProspect,horseValue,capacity,hasMoniteur,alive,rider,parcel,stab,horseParcel,occupancy,ownerPrice,climate}})();
 if(typeof module!=='undefined')module.exports=GAME;
