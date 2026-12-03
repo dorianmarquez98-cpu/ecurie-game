@@ -469,6 +469,11 @@ function arenaWork(S,id,kind){const a=S.fac.arenas.find(x=>x.id===id);if(!a||a.s
  if(a.surf==='fibre')return'Déjà en sable fibré.';const c=Math.round(10*m2/100)*100;pay(S,-c,`Sable fibré — ${a.name}`,'Investissements');a.surf='fibre';return''}
 const arenaWorkCost=(a,kind)=>{const m2=dims(a.size).m2;return kind==='drain'?Math.round((4000+6*m2)/100)*100:Math.round(10*m2/100)*100};
 function invest(S,k){const I=INV[k];if(!I||!I.ok(S))return'Pas possible pour le moment.';pay(S,-I.c,I.l,'Investissements');I.run(S);assignBoxes(S);return''}
+const dupCost=p=>Math.round((600+800*p.ha)/100)*100;
+function dupName(S,name){const base=String(name).replace(/ \(copie( \d+)?\)$/,'');let n=1,nm;do{nm=base+' (copie'+(n>1?' '+n:'')+')';n++}while(S.fac.parcels.some(p=>p.name===nm));return nm}
+function duplicateParcel(S,pid){const p=parcel(S,pid);if(!p)return'';const c=dupCost(p);if(S.money<c)return'Pas assez de trésorerie pour clôturer une parcelle de plus.';
+ pay(S,-c,`Clôtures — copie de ${p.name}`,'Investissements');
+ S.fac.parcels.push({id:'p'+S.nextId++,name:dupName(S,p.name),ha:p.ha,type:p.type,abri:p.abri,open:true,grass:p.type==='hiver'?0:p.type==='paddock'?25:45,damage:p.type==='hiver'?0:10,mud:30,regUntil:null});return''}
 function regarnir(S,pid){const p=parcel(S,pid);if(!p||p.type==='hiver'||p.regUntil)return'Pas possible sur cette parcelle.';if(!regSeason(S))return'On ressème en mars-avril ou en septembre-octobre.';
  const c=Math.round(400*p.ha);pay(S,-c,`Hersage et regarnissage — ${p.name}`,'Investissements');p.damage=Math.max(0,p.damage-50);p.open=false;p.regUntil=addDays(S.date,21);return''}
 function loan(S){if(S.loans.length>=2)return'La banque refuse un troisième prêt.';S.money+=50000;S.ledger.unshift({d:S.date,amt:50000,label:'Prêt bancaire sur 10 ans',cat:'Emprunts'});S.loans.push({label:'Prêt 50 000 €',m:510,left:120});return''}
@@ -702,5 +707,5 @@ function alerts(S){const out=[],A=alive(S);
  return out}
 
 return{HRS,PKIND,people,dayTasks,allocate,workForecast,poseLeave,monday,CONTRACT,FREERATE,STYPES,holiday,teachersToday,stageEstimate,planStage,cancelStage,SIZES,SURF,dims,hostCaps,hostBudget,hostEvent,cancelHost,arenaWork,arenaWorkCost,addDays,daysBetween,dow,mon,clamp,fmtKg,eur,DOW,ITEMS,CARE,COND,LV,INV,BASE,ARENA,PTYPE,RACES,newGame,defaultConfig,checkConfig,endDay,getWx,mergeReal,wxInfo,forecast,scores,alerts,hw,corpLabel,housingLabel,mkBoxList,boxOf,boxNeighbors,boxHorse,areRivals,rivalNeighbors,needsBig,wantsInf,assignBoxes,setBox,migrate,BIGKG,
- careLeft,careOverdue,compEstimate,engage,treat,doCare,careAll,osteo,order,invest,regarnir,regSeason,loan,hire,fire,buyHorse,sellHorse,setHousing,acceptProspect,horseValue,capacity,hasMoniteur,alive,rider,parcel,stab,horseParcel,occupancy,ownerPrice,climate}})();
+ careLeft,careOverdue,compEstimate,engage,treat,doCare,careAll,osteo,order,invest,regarnir,duplicateParcel,dupCost,regSeason,loan,hire,fire,buyHorse,sellHorse,setHousing,acceptProspect,horseValue,capacity,hasMoniteur,alive,rider,parcel,stab,horseParcel,occupancy,ownerPrice,climate}})();
 if(typeof module!=='undefined')module.exports=GAME;
