@@ -474,6 +474,24 @@ function dupName(S,name){const base=String(name).replace(/ \(copie( \d+)?\)$/,''
 function duplicateParcel(S,pid){const p=parcel(S,pid);if(!p)return'';const c=dupCost(p);if(S.money<c)return'Pas assez de trésorerie pour clôturer une parcelle de plus.';
  pay(S,-c,`Clôtures — copie de ${p.name}`,'Investissements');
  S.fac.parcels.push({id:'p'+S.nextId++,name:dupName(S,p.name),ha:p.ha,type:p.type,abri:p.abri,open:true,grass:p.type==='hiver'?0:p.type==='paddock'?25:45,damage:p.type==='hiver'?0:10,mud:30,regUntil:null});return''}
+/* ---------- Semaine d’un cheval et frise du jour ---------- */
+const PLANTXT={leger:'Balade ou longe',normal:'Travail 45 min',intensif:'Travail 1 h'};
+function horseWeek(S,h){const fc=forecast(S,7),o=h.owner?rider(S,h.owner):null,home=horseParcel(S,h);
+ return fc.map(({d,w,g,ok})=>{const wd=dow(d),bad=g.storm||w.rain>20||(g.frozen&&w.tmax<-3)||w.tmax>34,rest=h.conds.some(c=>COND[c.t].noWork),boxedC=h.conds.some(c=>COND[c.t].box);
+  const eng=S.engag.find(e=>e.d===d&&e.h===h.id);
+  let out;if(boxedC)out='Au box (soins)';else if(h.housing==='pre'||h.housing==='stab')out=home?'Dehors':'Au box';
+  else if(!home||!home.open||S.policy.sortie==='jamais')out='Au box';else out=S.policy.sortie==='toujours'||!bad?'Dehors':'Au box (météo)';
+  let work;if(eng)work='Concours '+LV[eng.lv]?.n;else if(rest)work='Soins';else if(h.plan==='repos')work='Repos';
+  else if(!ok&&!S.fac.rond)work='Repos (carrière fermée)';
+  else{const R=!h.owner&&S.reprises.find(r=>r.day===wd&&r.size>0&&!(holiday(d)&&S.policy.vacances==='suspendre'));
+   work=R?'Reprise '+(R.label||'')+(R.hour?' à '+R.hour:''):o&&!o.travail?'Monté par '+o.name:PLANTXT[h.plan]||'Repos'}
+  return{d,out,work}})}
+function todayPlan(S){const d=S.date,wd=dow(d),T=dayTasks(S,d),seg=[{a:6,b:9,t:'Soins et repas',k:'care'},{a:9,b:10,t:'Sorties',k:'out'}];
+ if(S.hosted.some(x=>x.d===d&&x.status==='prévu'))seg.push({a:8,b:19,t:'Concours organisé',k:'event'});
+ else{if(T.train>0)seg.push({a:10,b:12,t:`Travail (${Math.round(T.train/HRS.train)} chevaux)`,k:'train'});
+  if(T.stage)seg.push({a:9,b:16,t:'Stage de vacances',k:'event'});
+  for(const R of S.reprises.filter(r=>r.day===wd&&r.size>0)){const a=parseInt(R.hour)||14;seg.push({a,b:a+1.25,t:R.label||'Reprise',k:'lesson'})}}
+ seg.push({a:17,b:19,t:'Rentrée, soins',k:'care'});return seg.sort((x,y)=>x.a-y.a)}
 function regarnir(S,pid){const p=parcel(S,pid);if(!p||p.type==='hiver'||p.regUntil)return'Pas possible sur cette parcelle.';if(!regSeason(S))return'On ressème en mars-avril ou en septembre-octobre.';
  const c=Math.round(400*p.ha);pay(S,-c,`Hersage et regarnissage — ${p.name}`,'Investissements');p.damage=Math.max(0,p.damage-50);p.open=false;p.regUntil=addDays(S.date,21);return''}
 function loan(S){if(S.loans.length>=2)return'La banque refuse un troisième prêt.';S.money+=50000;S.ledger.unshift({d:S.date,amt:50000,label:'Prêt bancaire sur 10 ans',cat:'Emprunts'});S.loans.push({label:'Prêt 50 000 €',m:510,left:120});return''}
@@ -707,5 +725,5 @@ function alerts(S){const out=[],A=alive(S);
  return out}
 
 return{HRS,PKIND,people,dayTasks,allocate,workForecast,poseLeave,monday,CONTRACT,FREERATE,STYPES,holiday,teachersToday,stageEstimate,planStage,cancelStage,SIZES,SURF,dims,hostCaps,hostBudget,hostEvent,cancelHost,arenaWork,arenaWorkCost,addDays,daysBetween,dow,mon,clamp,fmtKg,eur,DOW,ITEMS,CARE,COND,LV,INV,BASE,ARENA,PTYPE,RACES,newGame,defaultConfig,checkConfig,endDay,getWx,mergeReal,wxInfo,forecast,scores,alerts,hw,corpLabel,housingLabel,mkBoxList,boxOf,boxNeighbors,boxHorse,areRivals,rivalNeighbors,needsBig,wantsInf,assignBoxes,setBox,migrate,BIGKG,
- careLeft,careOverdue,compEstimate,engage,treat,doCare,careAll,osteo,order,invest,regarnir,duplicateParcel,dupCost,regSeason,loan,hire,fire,buyHorse,sellHorse,setHousing,acceptProspect,horseValue,capacity,hasMoniteur,alive,rider,parcel,stab,horseParcel,occupancy,ownerPrice,climate}})();
+ careLeft,careOverdue,compEstimate,engage,treat,doCare,careAll,osteo,order,invest,regarnir,horseWeek,todayPlan,duplicateParcel,dupCost,regSeason,loan,hire,fire,buyHorse,sellHorse,setHousing,acceptProspect,horseValue,capacity,hasMoniteur,alive,rider,parcel,stab,horseParcel,occupancy,ownerPrice,climate}})();
 if(typeof module!=='undefined')module.exports=GAME;

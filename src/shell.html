@@ -156,6 +156,12 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}
  .terrain li{grid-template-columns:6.6em minmax(40px,1fr) minmax(0,auto);font-size:14px}.fc li{padding:6px 0}.fc small:last-of-type{display:none}
  .alerts li{flex-direction:column;align-items:stretch}.inv li{grid-template-columns:minmax(0,1fr) auto}.inv li .btn{grid-column:1/-1}.evf{grid-template-columns:minmax(0,1fr)}.prices,.two{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.tlg{position:relative;margin-top:8px}.tls{position:absolute;height:32px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.tls.lesson{background:light-dark(#dbe6ff,#1b2a52)}.tls.train{background:light-dark(#f4e7cf,#3a2f1a)}.tls.event{background:light-dark(#fdf0d8,#3b2c0f);color:var(--amber)}.tls.out{background:light-dark(#e3f1e7,#1d2f22)}
+.tla{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}.tl{margin-bottom:18px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.wd{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:10px;background:var(--panel);font-size:13px;line-height:1.3}.wd.now{outline:2px solid var(--blue)}.wd b{font-size:13px}
+.tags.big span{font-size:13px;padding:3px 10px}
+@media(max-width:600px){.week{grid-template-columns:minmax(0,1fr)}.wd{flex-direction:row;flex-wrap:wrap;gap:4px 10px}.wd b{min-width:3.2em}}
 .mbar{display:none}
 @media(max-width:600px){#g-nav,.adv .btn{display:none}#g-main{padding-bottom:150px}
  .mbar{display:block;position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
