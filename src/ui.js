@@ -1,6 +1,6 @@
 {
 const G=GAME,KEY='ecurie-sim-v1';
-let S=null,tab='accueil',selH=null,selB=null,flash='',confirmNew=false;
+let S=null,tab='accueil',selH=null,selB=null,moreOpen=false,flash='',confirmNew=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=G.eur,kg=G.fmtKg,DOW=G.DOW;
@@ -82,13 +82,17 @@ const spark=(a,inv)=>{if(a.length<2)return'';const lo=Math.min(...a),hi=Math.max
 function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==='reel',hs=S.hist.slice(-60);
  S.layout=ISO.autoLayout(S.fac,S.layout);
  if(!document.getElementById('gshell')){if(view){view.destroy();view=null}
-  $('#app').innerHTML=`<div id="gshell"><div id="g-top"></div><section class="hero band"><figure class="iso" id="isofig"><canvas id="isocv" aria-label="Vue animée de la propriété : touche un élément pour le détail"></canvas><div class="isobar" id="isobar"></div><div class="isotip" id="isotip" hidden></div><div class="isoedit" id="isoedit" hidden></div></figure><div class="wx" id="g-wx"></div></section><nav class="tabs scroll" id="g-nav" aria-label="Sections"></nav><main class="band body" id="g-main"></main></div>`;mountView()}
+  $('#app').innerHTML=`<div id="gshell"><div id="g-top"></div><section class="hero band"><figure class="iso" id="isofig"><canvas id="isocv" aria-label="Vue animée de la propriété : touche un élément pour le détail"></canvas><div class="isobar" id="isobar"></div><div class="isotip" id="isotip" hidden></div><div class="isoedit" id="isoedit" hidden></div></figure><div class="wx" id="g-wx"></div></section><nav class="tabs scroll" id="g-nav" aria-label="Sections"></nav><main class="band body" id="g-main"></main><div class="mbar" id="g-bar"></div></div>`;mountView()}
  $('#g-top').innerHTML=`<header class="top band"><div class="brand"><h1>${esc(S.name)}</h1><p>${dlong(S.date)} · ${esc(S.loc.name)} · ${reel?'temps réel':'temps accéléré'}</p></div>
  <dl class="kpis"><div><dt>Trésorerie</dt><dd class="${S.money<0?'neg':''}">${eur(S.money)}</dd>${spark(hs.map(h=>h.money))}</div><div><dt>Réputation</dt><dd>${Math.round(S.rep)}<small> / 100</small></dd>${spark(hs.map(h=>h.rep))}</div><div><dt>Bien-être chevaux</dt><dd>${Math.round(sc.W)}<small> / 100</small></dd>${spark(hs.map(h=>h.W))}</div><div><dt>Satisfaction cavaliers</dt><dd>${Math.round(sc.RS)}<small> / 100</small></dd>${spark(hs.map(h=>h.RS))}</div></dl>
  <div class="adv">${reel?'<p class="rt">La journée se termine d’elle-même à minuit. Reviens demain pour la suite.</p>':`<button class="btn primary" data-act="next" ${S.over?'disabled':''}>Terminer la journée</button><button class="btn ghost" data-act="week" ${S.over?'disabled':''}>Avancer 7 jours</button>`}</div></header>
  ${S.over?`<section class="over band"><h2>Fin de partie</h2><p>${esc(S.over)}</p><button class="btn primary" data-act="new">Nouvelle partie</button></section>`:''}`;
  $('#g-wx').innerHTML=hero();
  $('#g-nav').innerHTML=TABN.map(([k,l])=>`<button aria-current="${tab===k}" data-act="tab:${k}">${l}${k==='accueil'&&al.length?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${al.length}</em>`:''}</button>`).join('');
+ {const MAIN=['accueil','chevaux','boxes','equipe'],more=TABN.filter(([k])=>!MAIN.includes(k)),inMore=!MAIN.includes(tab),nAl=al.length;
+  $('#g-bar').innerHTML=`${moreOpen?`<div class="msheet" role="dialog" aria-label="Autres sections">${more.map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k}">${l}</button>`).join('')}</div>`:''}
+  ${reel||S.over?'':'<div class="mact"><button class="btn primary" data-act="next">Terminer la journée</button><button class="btn ghost" data-act="week">+ 7 jours</button></div>'}
+  <div class="mtabs" role="navigation" aria-label="Sections">${MAIN.map(k=>[k,TABN.find(t=>t[0]===k)[1]]).map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k&&!moreOpen}">${l}${k==='accueil'&&nAl?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${nAl}</em>`:''}</button>`).join('')}<button data-act="more" aria-expanded="${moreOpen}" aria-current="${inMore||moreOpen}">Plus</button></div>`}
  $('#g-main').innerHTML=`${flash?`<div class="flash" role="status">${flash}</div>`:''}${TABS[tab](al)}`;
  isoBar();isoEditBar();flash='';drawCharts();if(tab==='concours')updHost();if(tab==='stages')updStage()}
 function isoData(){if(!S)return null;const k=S.date+'|'+S.log.length+'|'+S.ledger.length;if(isoTC.k!==k)isoTC={k,v:G.forecast(S,1)[0]};return{S,G,fac:S.fac,layout:S.layout,wx:G.getWx(S,S.date),today:isoTC.v,ground:S.ground,date:S.date}}
@@ -341,7 +345,7 @@ function updEst(id){const f=document.getElementById('ev-'+id),out=document.getEl
  out.className='est '+(warn.length||e.label==='Pas prêt'?'badc':e.label==='Juste'?'warnc':'okc')}
 function act(a){const[k,x,y]=a.split(':');let msg='';
  switch(k){
-  case'tab':tab=x;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'tab':tab=x;moreOpen=false;break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
   case'dupar':msg=G.duplicateParcel(S,x)||'Parcelle dupliquée : même surface, même type. Elle apparaît sur le plan.';break;
   case'selb':selB=x;break;
   case'selh':selH=+x||null;tab='chevaux';break;

@@ -156,6 +156,17 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}
  .terrain li{grid-template-columns:6.6em minmax(40px,1fr) minmax(0,auto);font-size:14px}.fc li{padding:6px 0}.fc small:last-of-type{display:none}
  .alerts li{flex-direction:column;align-items:stretch}.inv li{grid-template-columns:minmax(0,1fr) auto}.inv li .btn{grid-column:1/-1}.evf{grid-template-columns:minmax(0,1fr)}.prices,.two{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.mbar{display:none}
+@media(max-width:600px){#g-nav,.adv .btn{display:none}#g-main{padding-bottom:150px}
+ .mbar{display:block;position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .mact{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 4px}.mact .btn{min-height:44px}
+ .mtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:2px 4px 6px}
+ .mtabs button,.msheet button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer}
+ .mtabs button[aria-current=true],.msheet button[aria-current=true]{background:var(--panel);color:var(--ink)}
+ .mtabs button:focus-visible,.msheet button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+ .mtabs em{font-style:normal;font-size:11px;background:var(--amber);color:#fff;border-radius:9px;padding:1px 6px}.mtabs em.b{background:var(--red)}
+ .msheet{position:absolute;inset:auto 8px 100% 8px;margin-bottom:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+ .msheet button{font-size:15px;text-align:start;padding:0 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -1126,7 +1137,7 @@ return{items,autoLayout,rects,dimsOf,hit,mount,COAT}})();
 <script>
 {
 const G=GAME,KEY='ecurie-sim-v1';
-let S=null,tab='accueil',selH=null,selB=null,flash='',confirmNew=false;
+let S=null,tab='accueil',selH=null,selB=null,moreOpen=false,flash='',confirmNew=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=G.eur,kg=G.fmtKg,DOW=G.DOW;
@@ -1208,13 +1219,17 @@ const spark=(a,inv)=>{if(a.length<2)return'';const lo=Math.min(...a),hi=Math.max
 function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==='reel',hs=S.hist.slice(-60);
  S.layout=ISO.autoLayout(S.fac,S.layout);
  if(!document.getElementById('gshell')){if(view){view.destroy();view=null}
-  $('#app').innerHTML=`<div id="gshell"><div id="g-top"></div><section class="hero band"><figure class="iso" id="isofig"><canvas id="isocv" aria-label="Vue animée de la propriété : touche un élément pour le détail"></canvas><div class="isobar" id="isobar"></div><div class="isotip" id="isotip" hidden></div><div class="isoedit" id="isoedit" hidden></div></figure><div class="wx" id="g-wx"></div></section><nav class="tabs scroll" id="g-nav" aria-label="Sections"></nav><main class="band body" id="g-main"></main></div>`;mountView()}
+  $('#app').innerHTML=`<div id="gshell"><div id="g-top"></div><section class="hero band"><figure class="iso" id="isofig"><canvas id="isocv" aria-label="Vue animée de la propriété : touche un élément pour le détail"></canvas><div class="isobar" id="isobar"></div><div class="isotip" id="isotip" hidden></div><div class="isoedit" id="isoedit" hidden></div></figure><div class="wx" id="g-wx"></div></section><nav class="tabs scroll" id="g-nav" aria-label="Sections"></nav><main class="band body" id="g-main"></main><div class="mbar" id="g-bar"></div></div>`;mountView()}
  $('#g-top').innerHTML=`<header class="top band"><div class="brand"><h1>${esc(S.name)}</h1><p>${dlong(S.date)} · ${esc(S.loc.name)} · ${reel?'temps réel':'temps accéléré'}</p></div>
  <dl class="kpis"><div><dt>Trésorerie</dt><dd class="${S.money<0?'neg':''}">${eur(S.money)}</dd>${spark(hs.map(h=>h.money))}</div><div><dt>Réputation</dt><dd>${Math.round(S.rep)}<small> / 100</small></dd>${spark(hs.map(h=>h.rep))}</div><div><dt>Bien-être chevaux</dt><dd>${Math.round(sc.W)}<small> / 100</small></dd>${spark(hs.map(h=>h.W))}</div><div><dt>Satisfaction cavaliers</dt><dd>${Math.round(sc.RS)}<small> / 100</small></dd>${spark(hs.map(h=>h.RS))}</div></dl>
  <div class="adv">${reel?'<p class="rt">La journée se termine d’elle-même à minuit. Reviens demain pour la suite.</p>':`<button class="btn primary" data-act="next" ${S.over?'disabled':''}>Terminer la journée</button><button class="btn ghost" data-act="week" ${S.over?'disabled':''}>Avancer 7 jours</button>`}</div></header>
  ${S.over?`<section class="over band"><h2>Fin de partie</h2><p>${esc(S.over)}</p><button class="btn primary" data-act="new">Nouvelle partie</button></section>`:''}`;
  $('#g-wx').innerHTML=hero();
  $('#g-nav').innerHTML=TABN.map(([k,l])=>`<button aria-current="${tab===k}" data-act="tab:${k}">${l}${k==='accueil'&&al.length?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${al.length}</em>`:''}</button>`).join('');
+ {const MAIN=['accueil','chevaux','boxes','equipe'],more=TABN.filter(([k])=>!MAIN.includes(k)),inMore=!MAIN.includes(tab),nAl=al.length;
+  $('#g-bar').innerHTML=`${moreOpen?`<div class="msheet" role="dialog" aria-label="Autres sections">${more.map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k}">${l}</button>`).join('')}</div>`:''}
+  ${reel||S.over?'':'<div class="mact"><button class="btn primary" data-act="next">Terminer la journée</button><button class="btn ghost" data-act="week">+ 7 jours</button></div>'}
+  <div class="mtabs" role="navigation" aria-label="Sections">${MAIN.map(k=>[k,TABN.find(t=>t[0]===k)[1]]).map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k&&!moreOpen}">${l}${k==='accueil'&&nAl?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${nAl}</em>`:''}</button>`).join('')}<button data-act="more" aria-expanded="${moreOpen}" aria-current="${inMore||moreOpen}">Plus</button></div>`}
  $('#g-main').innerHTML=`${flash?`<div class="flash" role="status">${flash}</div>`:''}${TABS[tab](al)}`;
  isoBar();isoEditBar();flash='';drawCharts();if(tab==='concours')updHost();if(tab==='stages')updStage()}
 function isoData(){if(!S)return null;const k=S.date+'|'+S.log.length+'|'+S.ledger.length;if(isoTC.k!==k)isoTC={k,v:G.forecast(S,1)[0]};return{S,G,fac:S.fac,layout:S.layout,wx:G.getWx(S,S.date),today:isoTC.v,ground:S.ground,date:S.date}}
@@ -1467,7 +1482,7 @@ function updEst(id){const f=document.getElementById('ev-'+id),out=document.getEl
  out.className='est '+(warn.length||e.label==='Pas prêt'?'badc':e.label==='Juste'?'warnc':'okc')}
 function act(a){const[k,x,y]=a.split(':');let msg='';
  switch(k){
-  case'tab':tab=x;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'tab':tab=x;moreOpen=false;break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
   case'dupar':msg=G.duplicateParcel(S,x)||'Parcelle dupliquée : même surface, même type. Elle apparaît sur le plan.';break;
   case'selb':selB=x;break;
   case'selh':selH=+x||null;tab='chevaux';break;

@@ -156,6 +156,17 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}
  .terrain li{grid-template-columns:6.6em minmax(40px,1fr) minmax(0,auto);font-size:14px}.fc li{padding:6px 0}.fc small:last-of-type{display:none}
  .alerts li{flex-direction:column;align-items:stretch}.inv li{grid-template-columns:minmax(0,1fr) auto}.inv li .btn{grid-column:1/-1}.evf{grid-template-columns:minmax(0,1fr)}.prices,.two{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.mbar{display:none}
+@media(max-width:600px){#g-nav,.adv .btn{display:none}#g-main{padding-bottom:150px}
+ .mbar{display:block;position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .mact{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 4px}.mact .btn{min-height:44px}
+ .mtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:2px 4px 6px}
+ .mtabs button,.msheet button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer}
+ .mtabs button[aria-current=true],.msheet button[aria-current=true]{background:var(--panel);color:var(--ink)}
+ .mtabs button:focus-visible,.msheet button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+ .mtabs em{font-style:normal;font-size:11px;background:var(--amber);color:#fff;border-radius:9px;padding:1px 6px}.mtabs em.b{background:var(--red)}
+ .msheet{position:absolute;inset:auto 8px 100% 8px;margin-bottom:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+ .msheet button{font-size:15px;text-align:start;padding:0 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

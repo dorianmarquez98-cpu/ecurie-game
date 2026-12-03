@@ -116,7 +116,7 @@ Points connus à reprendre :
 
 Maquettes de référence dans `design/maquettes/` (voir `design/LISEZMOI.md`) :
 1. ~~**Attribution des boxes**~~ — **fait** : onglet « Boxes » (`TABS.boxes`), moteur `assignBoxes`/`setBox`/`rivalNeighbors`, test `tests/boxes.js`. Reste : effet du paddock attenant (sortie sans personnel), box à louer pour concours, rivalités visibles dès la fiche cheval.
-2. **Version mobile web** : barre d’onglets en bas (Accueil, Chevaux, Boxes, Équipe, Plus), actions principales au-dessus, listes plutôt que tableaux. Maquettes `Mobile-*.dc.html`.
+2. ~~**Version mobile web**~~ — **faite pour la navigation** (≤ 600 px) : barre du bas Accueil/Chevaux/Boxes/Équipe/Plus + « Terminer la journée » fixe (`#g-bar`, `.mbar`). Les listes sont déjà empilées (`.stack`). Reste : finitions fidèles aux maquettes `Mobile-*.dc.html` (fiche cheval, planning).
 3. Fiche cheval enrichie (onglets, semaine du cheval) et frise « Aujourd’hui » de l’accueil, selon les maquettes.
 4. Modifier les installations en cours de partie (au-delà des investissements).
 5. Idées en attente : concours sur deux jours avec location de boxes, élevage, leçons particulières, demi-pensions, couvertures l’hiver.
