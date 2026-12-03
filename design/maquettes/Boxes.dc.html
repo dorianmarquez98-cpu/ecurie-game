@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Les boxes de l’écurie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff;color:#17201b;font-family:Inter,system-ui,sans-serif}
+a{color:#1f4fd6}a:hover{color:#163aa0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #1f4fd6;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height:100vh">
+<header style="background:#1c4630;color:#f3f7f2;padding:16px 4vw;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
+<div><a href="Main.dc.html" style="color:#c2d2c6;font-size:14px;text-decoration:none">← Retour à l’accueil</a><h1 style="margin:2px 0 0;font:600 30px/1.1 Bitter,Georgia,serif">Écurie du Val</h1></div>
+<p style="margin:0;color:#c2d2c6;font-size:14px">Installations · l’écurie, mercredi 15 avril, 14 h 20</p>
+</header>
+<main style="padding:28px 4vw;display:flex;flex-wrap:wrap;gap:24px;max-width:1440px;margin:0 auto;box-sizing:border-box">
+<section style="flex:999 1 720px;min-width:0">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:14px">
+<div><h2 style="margin:0;font:600 30px/1.1 Bitter,Georgia,serif">Les boxes</h2><p style="margin:6px 0 0;color:#56645b;font-size:15px">Touche un box pour voir qui l’occupe, attribuer un cheval ou le libérer.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="background:#eef2ec;border-radius:12px;padding:8px 14px;font-size:14px"><b style="font:600 20px Bitter,Georgia,serif">{{occupied}}</b> / 14 occupés</span>
+<span style="background:#eef2ec;border-radius:12px;padding:8px 14px;font-size:14px"><b style="font:600 20px Bitter,Georgia,serif">{{outNow}}</b> au paddock en ce moment</span>
+<span style="background:#fdf0d8;color:#985a05;border-radius:12px;padding:8px 14px;font-size:14px"><b style="font:600 20px Bitter,Georgia,serif">{{toClean}}</b> litières à refaire</span>
+</div>
+</div>
+<div style="background:#c9bea6;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px">
+<sc-for list="{{rowA}}" as="item" hint-placeholder-count="7">
+<button onClick="{{item.pick}}" aria-pressed="{{item.sel}}" aria-label="{{item.aria}}" style="{{item.cardStyle}}">
+<span style="display:flex;justify-content:space-between;align-items:center;width:100%;font-size:12px;font-weight:700;color:#56645b"><span>{{item.num}}</span><span style="font-weight:600">{{item.tag}}</span></span>
+<sc-if value="{{item.occupied}}" hint-placeholder-val="{{ true }}">
+<img src="{{item.img}}" alt="" style="{{item.imgStyle}}">
+<b style="font:600 15px/1.2 Bitter,Georgia,serif;color:#17201b">{{item.name}}</b>
+<span style="font-size:12px;color:#56645b;line-height:1.3">{{item.status}}</span>
+</sc-if>
+<sc-if value="{{item.empty}}" hint-placeholder-val="{{ false }}">
+<span style="flex:1;display:grid;place-items:center;width:100%;min-height:96px;border:2px dashed #b9ad93;border-radius:10px;color:#7b6f58;font-size:14px;font-weight:600">{{item.emptyTxt}}</span>
+</sc-if>
+<sc-if value="{{item.warn}}" hint-placeholder-val="{{ false }}">
+<span style="font-size:12px;font-weight:600;color:#b42318;background:#fde3df;border-radius:8px;padding:3px 6px;line-height:1.3">{{item.warnTxt}}</span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+<div style="background:#a99a7c;border-radius:12px;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#ffffff;font-weight:600;font-size:14px">
+<span>← Entrée · infirmerie</span><span style="letter-spacing:.02em">Allée centrale</span><span>Sellerie, sortie vers les paddocks →</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px">
+<sc-for list="{{rowB}}" as="item" hint-placeholder-count="7">
+<button onClick="{{item.pick}}" aria-pressed="{{item.sel}}" aria-label="{{item.aria}}" style="{{item.cardStyle}}">
+<span style="display:flex;justify-content:space-between;align-items:center;width:100%;font-size:12px;font-weight:700;color:#56645b"><span>{{item.num}}</span><span style="font-weight:600">{{item.tag}}</span></span>
+<sc-if value="{{item.occupied}}" hint-placeholder-val="{{ true }}">
+<img src="{{item.img}}" alt="" style="{{item.imgStyle}}">
+<b style="font:600 15px/1.2 Bitter,Georgia,serif;color:#17201b">{{item.name}}</b>
+<span style="font-size:12px;color:#56645b;line-height:1.3">{{item.status}}</span>
+</sc-if>
+<sc-if value="{{item.empty}}" hint-placeholder-val="{{ false }}">
+<span style="flex:1;display:grid;place-items:center;width:100%;min-height:96px;border:2px dashed #b9ad93;border-radius:10px;color:#7b6f58;font-size:14px;font-weight:600">{{item.emptyTxt}}</span>
+</sc-if>
+<sc-if value="{{item.warn}}" hint-placeholder-val="{{ false }}">
+<span style="font-size:12px;font-weight:600;color:#b42318;background:#fde3df;border-radius:8px;padding:3px 6px;line-height:1.3">{{item.warnTxt}}</span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:13px;color:#56645b;align-items:center">
+<span style="display:inline-flex;gap:6px;align-items:center"><i style="width:14px;height:14px;border-radius:4px;background:#ffffff;border:1px solid #dce2d9"></i>Au box</span>
+<span style="display:inline-flex;gap:6px;align-items:center"><i style="width:14px;height:14px;border-radius:4px;background:#e3f1e7"></i>Au paddock en ce moment</span>
+<span style="display:inline-flex;gap:6px;align-items:center"><i style="width:14px;height:14px;border-radius:4px;background:#fde3df"></i>Voisins qui ne s’entendent pas</span>
+<span>Grand box : 4 × 4 m. Box standard : 3 × 3,5 m.</span>
+</div>
+</section>
+<aside style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<section style="border:1px solid #dce2d9;border-radius:16px;padding:20px">
+<p style="margin:0;font-size:13px;color:#56645b">Box sélectionné</p>
+<h2 style="margin:2px 0 4px;font:600 26px Bitter,Georgia,serif">Box {{selNum}}</h2>
+<p style="margin:0 0 12px;font-size:14px;color:#56645b">{{selSize}} · {{selFeat}}</p>
+<sc-if value="{{selOcc}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:12px;align-items:center;background:#eef2ec;border-radius:14px;padding:12px">
+<img src="{{selImg}}" alt="" style="width:64px;height:64px;border-radius:50%">
+<div><b style="font:600 18px Bitter,Georgia,serif;display:block">{{selName}}</b><span style="font-size:13px;color:#56645b">{{selInfo}}</span></div>
+</div>
+<ul style="margin:12px 0;padding-left:18px;font-size:14px;line-height:1.6"><li>{{selLine1}}</li><li>{{selLine2}}</li></ul>
+<sc-if value="{{selWarn}}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 12px;font-size:14px;color:#b42318;background:#fde3df;border-radius:10px;padding:10px 12px">{{selWarnTxt}}</p></sc-if>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<a href="Fiche.dc.html" style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:10px;border:1px solid #dce2d9;color:#17201b;text-decoration:none;font-weight:600;font-size:14px">Voir la fiche</a>
+<button onClick="{{release}}" style="height:40px;padding:0 14px;border-radius:10px;border:1px solid #dce2d9;background:#ffffff;color:#17201b;font-weight:600;font-size:14px">Libérer le box</button>
+</div>
+</sc-if>
+<sc-if value="{{selEmpty}}" hint-placeholder-val="{{ false }}">
+<p style="margin:0;font-size:15px;background:#eef2ec;border-radius:12px;padding:12px 14px">Box libre. Choisis ci-dessous le cheval à y installer.</p>
+</sc-if>
+</section>
+<section style="border:1px solid #dce2d9;border-radius:16px;padding:20px">
+<h2 style="margin:0 0 4px;font:600 22px Bitter,Georgia,serif">Sans box</h2>
+<p style="margin:0 0 12px;font-size:14px;color:#56645b">{{poolHint}}</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{pool}}" as="p" hint-placeholder-count="2">
+<div style="display:flex;gap:10px;align-items:center;background:#eef2ec;border-radius:14px;padding:10px">
+<img src="{{p.img}}" alt="" style="width:52px;height:52px;border-radius:50%;flex:none">
+<div style="flex:1;min-width:0"><b style="font:600 16px Bitter,Georgia,serif;display:block">{{p.name}}</b><span style="font-size:13px;color:#56645b;line-height:1.35;display:block">{{p.info}}</span></div>
+<button onClick="{{p.assign}}" disabled="{{p.off}}" style="{{p.btnStyle}}">Installer</button>
+</div>
+</sc-for>
+<sc-if value="{{poolEmpty}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;color:#56645b">Tous les chevaux ont leur box.</p></sc-if>
+</div>
+</section>
+<section style="background:#eef2ec;border-radius:16px;padding:18px 20px;font-size:14px;line-height:1.55">
+<h3 style="margin:0 0 6px;font:600 17px Bitter,Georgia,serif">Ce que le jeu prend en compte</h3>
+<ul style="margin:0;padding-left:18px"><li>Deux chevaux qui ne s’entendent pas côte à côte : coups dans les cloisons, moral en baisse, plaies.</li><li>Un grand cheval dans un box standard : moins de repos, plus de fatigue.</li><li>Fourbure ou convalescence : l’infirmerie, au sol souple et près de l’entrée, accélère la guérison.</li><li>Un box à paddock attenant : le cheval sort même les jours où les prés sont fermés.</li></ul>
+</section>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { sel: 'A4', occ: { A1: 'quartz', A2: 'sultan', A3: 'baya', A5: 'uranus', A6: 'calypso', A7: 'hermes', B9: 'opale', B10: 'tango', B12: 'vanille', B13: 'iris' }, pool: ['volcan', 'pepite'] };
+}
+renderVals() {
+const H = {
+quartz: { name: 'Quartz du Val', img: '/_blob/c404277345ccac6ee250a535d69d08d2', info: 'Selle Français, 560 kg · Camille Roux', big: false, out: true, litter: true, line: 'Au paddock attenant jusqu’à 17 h' },
+sultan: { name: 'Sultan', img: '/_blob/3d1365ed6aa135c3785601a13cb3688f', info: 'KWPN, 590 kg · Thomas Garnier · vif', big: true, out: false, litter: false, line: 'Au box : rentré du travail à 13 h' },
+baya: { name: 'Baya', img: '/_blob/9ce580226861e95faacaa490d0480ee2', info: 'Pure race espagnole, 520 kg · Inès Morel', big: false, out: false, litter: true, line: 'Au box : séance de dressage à 15 h' },
+uranus: { name: 'Uranus', img: '/_blob/d75bd19b1e340c66529fe3c725254115', info: 'Selle Français, 545 kg · cheval de club', big: false, out: false, litter: true, line: 'Au box : reprise Galop 1-2 à 14 h' },
+calypso: { name: 'Calypso', img: '/_blob/963481c0c9a24e21889b3fcd83aefe97', info: 'Trotteur Français, 500 kg · cheval de club', big: false, out: true, litter: false, line: 'Aux paddocks jusqu’à 17 h' },
+hermes: { name: 'Hermès', img: '/_blob/3550200bbb896d8266360e93e830fc9d', info: 'Anglo-arabe, 485 kg · cheval de club · vif', big: false, out: true, litter: true, line: 'Aux paddocks jusqu’à 17 h' },
+opale: { name: 'Opale', img: '/_blob/8bf0f84fd285a68640fc855af3f6e9a2', info: 'KWPN, 575 kg · Sophie Lemaire', big: true, out: true, litter: true, line: 'Aux paddocks jusqu’à 17 h' },
+tango: { name: 'Tango', img: '/_blob/afa8ae1406ccab04af674f1b66778ec4', info: 'Selle Français, 550 kg · Marc Dubois', big: false, out: true, litter: false, line: 'Aux paddocks jusqu’à 17 h' },
+vanille: { name: 'Vanille', img: '/_blob/7d1d2c8f16df88d57350e598034aefc0', info: 'Pure race espagnole, 510 kg · Claire Petit', big: false, out: false, litter: true, line: 'Au box : maréchal à 15 h 30' },
+iris: { name: 'Iris', img: '/_blob/d37f85bca3f4240e27a1043b29307608', info: 'Hanovrien, 595 kg · Anne Mercier', big: true, out: true, litter: true, line: 'Aux paddocks jusqu’à 17 h' },
+volcan: { name: 'Volcan', img: '/_blob/a3596f7bd1e166ff00603ecc1b770596', info: 'Nouveau pensionnaire, arrive demain · Selle Français, 570 kg', big: true, out: false, litter: true, line: 'Arrive demain matin' },
+pepite: { name: 'Pépite', img: '/_blob/6b85123663954b84d7447718e773ca7b', info: 'Fourbure, doit quitter la stabulation · Connemara, 390 kg', big: false, out: false, litter: true, line: 'En soins : fourbure' }
+};
+const BX = {
+A1: { size: '4 × 4 m', feat: 'paddock attenant', big: true, tag: 'paddock' }, A2: { size: '4 × 4 m', feat: 'fenêtre sur l’extérieur', big: true, tag: 'grand' },
+A3: { size: '3 × 3,5 m', feat: 'fenêtre sur l’extérieur', big: false, tag: '' }, A4: { size: '3 × 3,5 m', feat: 'fenêtre sur l’extérieur', big: false, tag: '' },
+A5: { size: '3 × 3,5 m', feat: 'fenêtre sur l’extérieur', big: false, tag: '' }, A6: { size: '3 × 3,5 m', feat: 'fenêtre sur l’extérieur', big: false, tag: '' },
+A7: { size: '4 × 4 m', feat: 'près de la sellerie', big: true, tag: 'grand' }, B8: { size: '4 × 4 m', feat: 'infirmerie, sol souple, près de l’entrée', big: true, tag: 'infirmerie', inf: true },
+B9: { size: '4 × 4 m', feat: 'côté allée', big: true, tag: 'grand' }, B10: { size: '3 × 3,5 m', feat: 'côté allée', big: false, tag: '' },
+B11: { size: '3 × 3,5 m', feat: 'côté allée', big: false, tag: '' }, B12: { size: '3 × 3,5 m', feat: 'côté allée', big: false, tag: '' },
+B13: { size: '4 × 4 m', feat: 'côté allée', big: true, tag: 'grand' }, B14: { size: '3 × 3,5 m', feat: 'côté allée, près de la sortie', big: false, tag: '' }
+};
+const occ = this.state.occ, sel = this.state.sel;
+const ids = ['A1','A2','A3','A4','A5','A6','A7','B8','B9','B10','B11','B12','B13','B14'];
+const foes = [['sultan', 'baya'], ['sultan', 'hermes']];
+const nb = (id) => { const r = id[0], n = +id.slice(1), out = []; for (const d of [-1, 1]) { const k = r + (n + d); if (ids.includes(k) && occ[k]) out.push(occ[k]); } return out; };
+const enemy = (h, id) => nb(id).filter((o) => foes.some(([a, b]) => (a === h && b === o) || (b === h && a === o)));
+const warnOf = (id) => { const h = occ[id]; if (!h) return ''; const e = enemy(h, id); if (e.length) return 'Ne s’entend pas avec ' + H[e[0]].name; if (H[h].big && !BX[id].big) return 'Box petit pour ce cheval'; if (h === 'pepite' && !BX[id].inf) return 'Mieux à l’infirmerie'; return ''; };
+const card = (id) => {
+const h = occ[id], x = h ? H[h] : null, w = warnOf(id), on = id === sel;
+const bg = w ? '#fde3df' : x && x.out ? '#e3f1e7' : '#ffffff';
+return { num: id, tag: BX[id].tag, occupied: !!x, empty: !x, sel: on ? 'true' : 'false', name: x ? x.name : '', img: x ? x.img : '',
+imgStyle: 'width:64px;height:64px;border-radius:50%;' + (x && x.out ? 'opacity:.55;filter:grayscale(.4)' : ''),
+status: x ? (x.out ? 'Dehors · ' : 'Au box · ') + (x.litter ? 'litière propre' : 'litière à refaire') : '',
+emptyTxt: BX[id].inf ? 'Infirmerie libre' : 'Libre', warn: !!w, warnTxt: w,
+aria: 'Box ' + id + (x ? ', ' + x.name : ', libre'),
+cardStyle: 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:196px;padding:10px 8px;border-radius:14px;background:' + (x ? bg : '#ece5d5') + ';border:' + (on ? '3px solid #1f4fd6' : '1px solid #b9ad93') + ';box-shadow:' + (on ? '0 6px 18px rgba(31,79,214,.25)' : 'none') + ';color:#17201b',
+pick: () => this.setState({ sel: id }) };
+};
+const s = occ[sel], sx = s ? H[s] : null, sw = warnOf(sel);
+const pool = this.state.pool.map((k) => ({ name: H[k].name, img: H[k].img, info: H[k].info, off: !!occ[sel],
+btnStyle: 'flex:none;height:40px;padding:0 14px;border-radius:10px;border:0;font-weight:600;font-size:14px;color:#ffffff;background:' + (occ[sel] ? '#9aa7a0' : '#1f4fd6'),
+assign: () => { if (this.state.occ[this.state.sel]) return; this.setState({ occ: { ...this.state.occ, [this.state.sel]: k }, pool: this.state.pool.filter((z) => z !== k) }); } }));
+const hs = ids.map((i) => occ[i]).filter(Boolean);
+return {
+rowA: ids.slice(0, 7).map(card), rowB: ids.slice(7).map(card),
+occupied: hs.length, outNow: hs.filter((k) => H[k].out).length, toClean: hs.filter((k) => !H[k].litter).length,
+selNum: sel, selSize: BX[sel].size, selFeat: BX[sel].feat, selOcc: !!sx, selEmpty: !sx,
+selName: sx ? sx.name : '', selImg: sx ? sx.img : '', selInfo: sx ? sx.info : '',
+selLine1: sx ? sx.line : '', selLine2: sx ? (sx.litter ? 'Litière faite ce matin' : 'Litière à refaire avant 18 h') : '',
+selWarn: !!sw, selWarnTxt: sw ? sw + '. Déplace-le ou change son voisin.' : '',
+release: () => { const k = this.state.occ[this.state.sel]; if (!k) return; const o = { ...this.state.occ }; delete o[this.state.sel]; this.setState({ occ: o, pool: [...this.state.pool, k] }); },
+pool, poolEmpty: pool.length === 0,
+poolHint: occ[sel] ? 'Sélectionne d’abord un box libre, puis installe le cheval.' : 'Installer dans le box ' + sel + ' :'
+};
+}
+}
+</script>
+</body>
+</html>
