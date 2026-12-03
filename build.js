@@ -8,7 +8,3 @@ const out=src('shell.html')
 fs.mkdirSync(path.join(__dirname,'dist'),{recursive:true});
 fs.writeFileSync(path.join(__dirname,'dist','ecurie.html'),out);
 console.log('dist/ecurie.html',Math.round(out.length/1024),'Ko');
-// Copie pour GitHub Pages (source : branche main, dossier /docs)
-fs.mkdirSync(path.join(__dirname,'docs'),{recursive:true});
-fs.writeFileSync(path.join(__dirname,'docs','index.html'),out);
-fs.writeFileSync(path.join(__dirname,'docs','.nojekyll'),'');
