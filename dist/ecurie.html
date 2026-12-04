@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gestion d’écurie</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,12 +162,19 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.wd{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:10px;background:var(--panel);font-size:13px;line-height:1.3}.wd.now{outline:2px solid var(--blue)}.wd b{font-size:13px}
 .tags.big span{font-size:13px;padding:3px 10px}
 @media(max-width:600px){.week{grid-template-columns:minmax(0,1fr)}.wd{flex-direction:row;flex-wrap:wrap;gap:4px 10px}.wd b{min-width:3.2em}}
+html{-webkit-text-size-adjust:100%}button,select,summary,label,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mbar{display:none}
-@media(max-width:600px){#g-nav,.adv .btn{display:none}#g-main{padding-bottom:150px}
- .mbar{display:block;position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
- .mact{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 4px}.mact .btn{min-height:44px}
+@media(max-width:600px){#g-nav,.adv .btn{display:none}#g-main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+ .top{padding-block:12px;gap:10px}.top h1{font-size:24px}.top p{font-size:13px;margin-top:2px}
+ .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kpis div{padding:6px 8px}.kpis dt{font-size:11px;line-height:1.15;min-height:2.3em}.kpis dd{font-size:17px}.kpis dd small{display:none}.kpis .spark{display:none}
+ .hcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;padding:12px}.hcard .hh,.hcard .tags{grid-column:1/-1}.hcard .stat{grid-template-columns:4.6em minmax(0,1fr) 2.2em;gap:6px;font-size:13px}
+ #gshell:not([data-tab=accueil]) .hero{display:none}.hero.band{padding-block:12px}
+ .iso canvas{height:44vh;min-height:260px;touch-action:pan-y}.iso.editing canvas{touch-action:none}
+ .isobar{gap:4px}.isobar .ib,.isobar b{height:44px}.isobar input[type=range]{min-width:90px}
+ .mbar{display:block;position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+ .mact{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 2px}.mact .btn{min-height:48px;font-size:16px}
  .mtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:2px 4px 6px}
- .mtabs button,.msheet button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer}
+ .mtabs button,.msheet button{min-height:52px;display:flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer}
  .mtabs button[aria-current=true],.msheet button[aria-current=true]{background:var(--panel);color:var(--ink)}
  .mtabs button:focus-visible,.msheet button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
  .mtabs em{font-style:normal;font-size:11px;background:var(--amber);color:#fff;border-radius:9px;padding:1px 6px}.mtabs em.b{background:var(--red)}
@@ -1249,6 +1256,7 @@ function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==
  <div class="adv">${reel?'<p class="rt">La journée se termine d’elle-même à minuit. Reviens demain pour la suite.</p>':`<button class="btn primary" data-act="next" ${S.over?'disabled':''}>Terminer la journée</button><button class="btn ghost" data-act="week" ${S.over?'disabled':''}>Avancer 7 jours</button>`}</div></header>
  ${S.over?`<section class="over band"><h2>Fin de partie</h2><p>${esc(S.over)}</p><button class="btn primary" data-act="new">Nouvelle partie</button></section>`:''}`;
  $('#g-wx').innerHTML=hero();
+ document.getElementById('gshell').dataset.tab=tab;{const f=document.getElementById('isofig');if(f)f.classList.toggle('editing',!!isoEdit)}
  $('#g-nav').innerHTML=TABN.map(([k,l])=>`<button aria-current="${tab===k}" data-act="tab:${k}">${l}${k==='accueil'&&al.length?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${al.length}</em>`:''}</button>`).join('');
  {const MAIN=['accueil','chevaux','boxes','equipe'],more=TABN.filter(([k])=>!MAIN.includes(k)),inMore=!MAIN.includes(tab),nAl=al.length;
   $('#g-bar').innerHTML=`${moreOpen?`<div class="msheet" role="dialog" aria-label="Autres sections">${more.map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k}">${l}</button>`).join('')}</div>`:''}
@@ -1513,7 +1521,7 @@ function updEst(id){const f=document.getElementById('ev-'+id),out=document.getEl
  out.className='est '+(warn.length||e.label==='Pas prêt'?'badc':e.label==='Juste'?'warnc':'okc')}
 function act(a){const[k,x,y]=a.split(':');let msg='';
  switch(k){
-  case'tab':tab=x;moreOpen=false;break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'tab':tab=x;moreOpen=false;window.scrollTo(0,0);break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
   case'dupar':msg=G.duplicateParcel(S,x)||'Parcelle dupliquée : même surface, même type. Elle apparaît sur le plan.';break;
   case'selb':selB=x;break;
   case'selh':selH=+x||null;tab='chevaux';break;
@@ -1532,7 +1540,7 @@ function act(a){const[k,x,y]=a.split(':');let msg='';
   case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=G.migrate(o);msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
   case'new':if(!confirmNew&&!S.over){confirmNew=true;tab='journal';break}confirmNew=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;showSetup();return;
   case'cancelnew':confirmNew=false;break}
- if(msg)flash=esc(msg);G.assignBoxes(S);save();render()}
+ if(msg)flash=esc(msg);G.assignBoxes(S);save();render();if(k==='tab'&&x==='accueil')window.dispatchEvent(new Event('resize'))}
 function chg(c,el){const[k,x]=c.split(':'),h=x&&/^\d+$/.test(x)?S.horses.find(z=>z.id===+x):null;
  switch(k){case'pol':S.policy.sortie=el.value;break;case'teach':S.teach=el.checked;break;case'mymax':S.myMax=Math.max(4,Math.min(16,+el.value||10));break;case'off':{const st=S.staff.find(z=>z.id===+x);if(st)st.off=+el.value;break}case'vac':S.policy.vacances=el.value;break;case'stest':if(el.id==='s-type')$('#s-price').value=G.STYPES[el.value].ref;updStage();return;case'popen':{const p=G.parcel(S,x);if(p)p.open=el.checked;break}case'hous':flash=esc(G.setHousing(S,h,el.value));break;case'turn':h.parcel=el.value||null;break;
   case'boxput':if(el.value)G.setBox(S,+el.value,x);break;

@@ -88,6 +88,7 @@ function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==
  <div class="adv">${reel?'<p class="rt">La journée se termine d’elle-même à minuit. Reviens demain pour la suite.</p>':`<button class="btn primary" data-act="next" ${S.over?'disabled':''}>Terminer la journée</button><button class="btn ghost" data-act="week" ${S.over?'disabled':''}>Avancer 7 jours</button>`}</div></header>
  ${S.over?`<section class="over band"><h2>Fin de partie</h2><p>${esc(S.over)}</p><button class="btn primary" data-act="new">Nouvelle partie</button></section>`:''}`;
  $('#g-wx').innerHTML=hero();
+ document.getElementById('gshell').dataset.tab=tab;{const f=document.getElementById('isofig');if(f)f.classList.toggle('editing',!!isoEdit)}
  $('#g-nav').innerHTML=TABN.map(([k,l])=>`<button aria-current="${tab===k}" data-act="tab:${k}">${l}${k==='accueil'&&al.length?` <em class="${al.some(a=>a.k==='bad')?'b':''}">${al.length}</em>`:''}</button>`).join('');
  {const MAIN=['accueil','chevaux','boxes','equipe'],more=TABN.filter(([k])=>!MAIN.includes(k)),inMore=!MAIN.includes(tab),nAl=al.length;
   $('#g-bar').innerHTML=`${moreOpen?`<div class="msheet" role="dialog" aria-label="Autres sections">${more.map(([k,l])=>`<button data-act="tab:${k}" aria-current="${tab===k}">${l}</button>`).join('')}</div>`:''}
@@ -352,7 +353,7 @@ function updEst(id){const f=document.getElementById('ev-'+id),out=document.getEl
  out.className='est '+(warn.length||e.label==='Pas prêt'?'badc':e.label==='Juste'?'warnc':'okc')}
 function act(a){const[k,x,y]=a.split(':');let msg='';
  switch(k){
-  case'tab':tab=x;moreOpen=false;break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
+  case'tab':tab=x;moreOpen=false;window.scrollTo(0,0);break;case'more':moreOpen=!moreOpen;break;case'next':advance(1);return;case'week':advance(7);return;
   case'dupar':msg=G.duplicateParcel(S,x)||'Parcelle dupliquée : même surface, même type. Elle apparaît sur le plan.';break;
   case'selb':selB=x;break;
   case'selh':selH=+x||null;tab='chevaux';break;
@@ -371,7 +372,7 @@ function act(a){const[k,x,y]=a.split(':');let msg='';
   case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=G.migrate(o);msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
   case'new':if(!confirmNew&&!S.over){confirmNew=true;tab='journal';break}confirmNew=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;showSetup();return;
   case'cancelnew':confirmNew=false;break}
- if(msg)flash=esc(msg);G.assignBoxes(S);save();render()}
+ if(msg)flash=esc(msg);G.assignBoxes(S);save();render();if(k==='tab'&&x==='accueil')window.dispatchEvent(new Event('resize'))}
 function chg(c,el){const[k,x]=c.split(':'),h=x&&/^\d+$/.test(x)?S.horses.find(z=>z.id===+x):null;
  switch(k){case'pol':S.policy.sortie=el.value;break;case'teach':S.teach=el.checked;break;case'mymax':S.myMax=Math.max(4,Math.min(16,+el.value||10));break;case'off':{const st=S.staff.find(z=>z.id===+x);if(st)st.off=+el.value;break}case'vac':S.policy.vacances=el.value;break;case'stest':if(el.id==='s-type')$('#s-price').value=G.STYPES[el.value].ref;updStage();return;case'popen':{const p=G.parcel(S,x);if(p)p.open=el.checked;break}case'hous':flash=esc(G.setHousing(S,h,el.value));break;case'turn':h.parcel=el.value||null;break;
   case'boxput':if(el.value)G.setBox(S,+el.value,x);break;
