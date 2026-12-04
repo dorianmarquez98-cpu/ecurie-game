@@ -163,13 +163,17 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}
 .tags.big span{font-size:13px;padding:3px 10px}
 @media(max-width:600px){.week{grid-template-columns:minmax(0,1fr)}.wd{flex-direction:row;flex-wrap:wrap;gap:4px 10px}.wd b{min-width:3.2em}}
 html{-webkit-text-size-adjust:100%}button,select,summary,label,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.mbar{display:none}
+.mbar,.wxchip{display:none}
 @media(max-width:600px){#g-nav,.adv .btn{display:none}#g-main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
- .top{padding-block:12px;gap:10px}.top h1{font-size:24px}.top p{font-size:13px;margin-top:2px}
- .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kpis div{padding:6px 8px}.kpis dt{font-size:11px;line-height:1.15;min-height:2.3em}.kpis dd{font-size:17px}.kpis dd small{display:none}.kpis .spark{display:none}
+ .top{padding-block:8px;gap:6px}.top h1{font-size:20px}.top p{font-size:12px;margin-top:0}
+ .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kpis div{padding:4px 8px}.kpis dt{font-size:11px;line-height:1.2}.kpis dd{font-size:16px;line-height:1.2}.kpis dd small{display:none}.kpis .spark{display:none}
  .hcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;padding:12px}.hcard .hh,.hcard .tags{grid-column:1/-1}.hcard .stat{grid-template-columns:4.6em minmax(0,1fr) 2.2em;gap:6px;font-size:13px}
  #gshell:not([data-tab=accueil]) .hero{display:none}.hero.band{padding-block:12px}
- .iso canvas{height:44vh;min-height:260px;touch-action:pan-y}.iso.editing canvas{touch-action:none}
+ .hero.band{padding:0}.hero .iso{border-radius:0}
+ .iso canvas{height:calc(100svh - 112px - 138px - env(safe-area-inset-bottom));min-height:340px;touch-action:pan-y}
+.wxchip{display:block;position:absolute;top:10px;left:10px;background:rgba(20,30,25,.62);color:#fff;font:600 13px Inter,sans-serif;padding:6px 10px;border-radius:10px;pointer-events:none}
+ .isobar [data-iso=big]{display:none}.isobar{padding:8px 0 0;background:linear-gradient(transparent,rgba(20,30,25,.35))}
+ .kpis dt .lg{display:none}.iso.editing canvas{touch-action:none}
  .isobar{gap:4px}.isobar .ib,.isobar b{height:44px}.isobar input[type=range]{min-width:90px}
  .mbar{display:block;position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
  .mact{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 2px}.mact .btn{min-height:48px;font-size:16px}
