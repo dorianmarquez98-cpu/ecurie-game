@@ -99,6 +99,8 @@ Après tout changement d’équilibrage : `node tests/verifier.js` puis les scri
 - Thème clair et sombre via `light-dark()` dans `shell.html`.
 - Textes générés par l’utilisateur (noms) : toujours passés par `esc()` avant d’entrer dans du HTML.
 
+Onglet « Options » (`TABS.options`) : thème (clair/sombre/auto, clé `ecurie-theme`), export/import de la sauvegarde et « Réinitialiser l’écurie » avec confirmation.
+
 ## État actuel
 
 Fonctionne et testé (simulations d’un an, parcours dans un navigateur sans erreur console) :
