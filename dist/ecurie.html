@@ -1168,6 +1168,7 @@ return{items,autoLayout,rects,dimsOf,hit,mount,COAT}})();
 <script>
 {
 const G=GAME,KEY='ecurie-sim-v1';
+function applyTheme(){let t=null;try{t=localStorage.getItem('ecurie-theme')}catch(e){}if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}applyTheme();
 let S=null,tab='accueil',selH=null,selB=null,moreOpen=false,flash='',confirmNew=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1244,7 +1245,7 @@ const HOLN={Toussaint:'de la Toussaint','Noël':'de Noël',Hiver:'d’hiver',Pri
 const opt=(v,l,cur)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`;
 
 /* ---------- Structure ---------- */
-const TABN=[['accueil','Accueil'],['chevaux','Chevaux'],['boxes','Boxes'],['cavaliers','Cavaliers'],['stages','Stages'],['equipe','Équipe'],['stocks','Stocks'],['concours','Concours'],['installations','Installations'],['finances','Finances'],['journal','Journal']];
+const TABN=[['accueil','Accueil'],['chevaux','Chevaux'],['boxes','Boxes'],['cavaliers','Cavaliers'],['stages','Stages'],['equipe','Équipe'],['stocks','Stocks'],['concours','Concours'],['installations','Installations'],['finances','Finances'],['journal','Journal'],['options','Options']];
 let view=null,isoSel=null,isoEdit=false,isoLastT=-1,isoTC={k:null,v:null};
 const spark=(a,inv)=>{if(a.length<2)return'';const lo=Math.min(...a),hi=Math.max(...a),r=hi-lo||1;return`<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(22-(v-lo)/r*20).toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`};
 function render(){if(!S)return;const sc=G.scores(S),al=G.alerts(S),reel=S.mode==='reel',hs=S.hist.slice(-60);
@@ -1448,10 +1449,14 @@ finances(){const m=S.date.slice(0,7),pm=G.addDays(m+'-01',-1).slice(0,7);
  <section class="card"><h2>Résultat par poste</h2><div class="scroll"><table><thead><tr><th>Poste</th><th class="n">${mn(pm)}</th><th class="n">${mn(m)} (en cours)</th></tr></thead><tbody>${cats.map(c=>`<tr><td>${esc(c)}</td><td class="n ${(b[c]||0)<0?'neg':''}">${eur(b[c]||0)}</td><td class="n ${(a[c]||0)<0?'neg':''}">${eur(a[c]||0)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${eur(tot(b))}</td><td class="n">${eur(tot(a))}</td></tr></tbody></table></div></section>
  <section class="card"><h2>Dernières opérations</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Opération</th><th>Poste</th><th class="n">Montant</th></tr></thead><tbody>${S.ledger.slice(0,60).map(l=>`<tr><td>${dfmt(l.d,{day:'numeric',month:'short'})}</td><td>${esc(l.label)}</td><td>${esc(l.cat)}</td><td class="n ${l.amt<0?'neg':''}">${eur(l.amt)}</td></tr>`).join('')}</tbody></table></div></section>`},
 
-journal(){return`<section class="card"><h2>Journal de l’écurie</h2>${logList(S.log.slice(0,250))}</section>
- <section class="card"><h2>Sauvegarde</h2><p class="hint">La partie s’enregistre toute seule dans ce navigateur. Pour la reprendre ailleurs, copie le texte de sauvegarde et colle-le dans l’autre navigateur.</p>
- <textarea id="savebox" rows="3" placeholder="Colle ici une sauvegarde à importer"></textarea>
- <div class="row"><button class="btn ghost" data-act="export">Copier la sauvegarde</button><button class="btn ghost" data-act="import">Importer</button>${confirmNew?'<span class="badc">Effacer la partie en cours ?</span><button class="btn danger" data-act="new">Oui, recommencer</button><button class="btn ghost" data-act="cancelnew">Annuler</button>':'<button class="btn ghost" data-act="new">Nouvelle partie</button>'}</div></section>`}};
+journal(){return`<section class="card"><h2>Journal de l’écurie</h2>${logList(S.log.slice(0,250))}</section>`},
+options(){const th=localStorage.getItem('ecurie-theme')||'auto';return`<section class="card"><h2>Options</h2>
+  <label class="field"><span>Thème</span><select data-chg="theme:x">${[['auto','Selon l’appareil'],['light','Clair'],['dark','Sombre']].map(([v,l])=>opt(v,l,th)).join('')}</select></label></section>
+  <section class="card"><h2>Sauvegarde</h2><p class="hint">La partie s’enregistre toute seule dans ce navigateur. Pour la reprendre ailleurs, copie le texte de sauvegarde et colle-le dans l’autre navigateur.</p>
+  <textarea id="savebox" rows="3" placeholder="Colle ici une sauvegarde à importer"></textarea>
+  <div class="row"><button class="btn ghost" data-act="export">Copier la sauvegarde</button><button class="btn ghost" data-act="import">Importer</button></div></section>
+  <section class="card danger-zone"><h2>Réinitialiser l’écurie</h2><p class="hint">Efface la partie en cours (chevaux, finances, installations, plan) et te ramène à l’assistant de création. Pense à copier ta sauvegarde avant : il n’y a pas d’annulation possible.</p>
+  ${confirmNew?'<p class="badc"><b>Effacer définitivement cette écurie ?</b></p><div class="row"><button class="btn danger" data-act="new">Oui, tout effacer</button><button class="btn ghost" data-act="cancelnew">Annuler</button></div>':'<button class="btn danger" data-act="new">Réinitialiser l’écurie</button>'}</section>`}};
 
 function timeline(){const seg=G.todayPlan(S),lane=[];
  const rows=seg.map(s=>{let r=lane.findIndex(e=>e<=s.a);if(r<0)r=lane.length;lane[r]=s.b;return{...s,r}}),n=lane.length;
@@ -1538,11 +1543,11 @@ function act(a){const[k,x,y]=a.split(':');let msg='';
   case'prices':for(const p of['box','stab','pre','travail','forfait']){const v=Math.round(+$('#p-'+p).value);if(v>0)S.price[p]=v}msg='Nouveaux tarifs appliqués.';break;
   case'export':{const t=$('#savebox');t.value=JSON.stringify(S);t.select();try{navigator.clipboard.writeText(t.value).catch(()=>{})}catch(e){}return}
   case'import':{try{const o=JSON.parse($('#savebox').value);if(!o||!o.horses||!o.date)throw 0;S=G.migrate(o);msg='Sauvegarde chargée.'}catch(e){msg='Ce texte n’est pas une sauvegarde valide.'}break}
-  case'new':if(!confirmNew&&!S.over){confirmNew=true;tab='journal';break}confirmNew=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;showSetup();return;
+  case'new':if(!confirmNew&&!S.over){confirmNew=true;tab='options';break}confirmNew=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;showSetup();return;
   case'cancelnew':confirmNew=false;break}
  if(msg)flash=esc(msg);G.assignBoxes(S);save();render();if(k==='tab'&&x==='accueil')window.dispatchEvent(new Event('resize'))}
 function chg(c,el){const[k,x]=c.split(':'),h=x&&/^\d+$/.test(x)?S.horses.find(z=>z.id===+x):null;
- switch(k){case'pol':S.policy.sortie=el.value;break;case'teach':S.teach=el.checked;break;case'mymax':S.myMax=Math.max(4,Math.min(16,+el.value||10));break;case'off':{const st=S.staff.find(z=>z.id===+x);if(st)st.off=+el.value;break}case'vac':S.policy.vacances=el.value;break;case'stest':if(el.id==='s-type')$('#s-price').value=G.STYPES[el.value].ref;updStage();return;case'popen':{const p=G.parcel(S,x);if(p)p.open=el.checked;break}case'hous':flash=esc(G.setHousing(S,h,el.value));break;case'turn':h.parcel=el.value||null;break;
+ switch(k){case'pol':S.policy.sortie=el.value;break;case'theme':{const v=el.value;try{v==='auto'?localStorage.removeItem('ecurie-theme'):localStorage.setItem('ecurie-theme',v)}catch(e){}applyTheme();break}case'teach':S.teach=el.checked;break;case'mymax':S.myMax=Math.max(4,Math.min(16,+el.value||10));break;case'off':{const st=S.staff.find(z=>z.id===+x);if(st)st.off=+el.value;break}case'vac':S.policy.vacances=el.value;break;case'stest':if(el.id==='s-type')$('#s-price').value=G.STYPES[el.value].ref;updStage();return;case'popen':{const p=G.parcel(S,x);if(p)p.open=el.checked;break}case'hous':flash=esc(G.setHousing(S,h,el.value));break;case'turn':h.parcel=el.value||null;break;
   case'boxput':if(el.value)G.setBox(S,+el.value,x);break;
   case'plan':h.plan=el.value;break;case'disc':h.disc=el.value;break;
   case'foin':h.ration.foin=Math.max(0,Math.min(20,+el.value||0));break;case'gran':h.ration.gran=Math.max(0,Math.min(6,+el.value||0));break;
