@@ -110,7 +110,7 @@ et planning, vue isométrique animée, portraits, graphiques, sauvegarde/export.
 
 Points connus à reprendre :
 - **Étape « Plan » du configurateur** : prévue dans les maquettes (`design/maquettes/Plan.dc.html`) mais pas encore dans `setup.js`. Aujourd’hui le plan se règle en jeu (bouton « Réaménager » sur la vue). `ISO.mount` sait déjà fonctionner en mode édition sur la configuration `D` (voir `isoCtx()` dans `ui.js`).
-- **Échelle de la vue** : un pré de 4 ha est immense à côté de l’écurie (c’est la réalité), ce qui rend la vue d’ensemble très dézoomée. Pistes : zoom initial centré sur les bâtiments, ou mini-carte.
+- **Échelle de la vue** : un pré de 4 ha est immense à côté de l’écurie (c’est la réalité). Sur mobile (≤ 600 px), la scène occupe tout l’écran d’accueil et le zoom initial est centré sur les bâtiments (option `focus` de `ISO.mount`) ; sur ordinateur la vue reste cadrée sur toute la propriété. Piste restante : mini-carte.
 - Les taches de boue peuvent déborder légèrement des parcelles.
 - La qualité de rendu de la vue n’a été testée qu’en Chrome.
 

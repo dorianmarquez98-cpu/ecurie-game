@@ -34,13 +34,17 @@ function bounds(R){let W=30,H=24;for(const r of R){W=Math.max(W,r.x+r.w+3);H=Mat
 const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),toH=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const A=hx(a),B=hx(b);t=Math.max(0,Math.min(1,t));return toH(A.map((v,i)=>v+(B[i]-v)*t))},shade=(c,f)=>toH(hx(c).map(v=>v*f));
 /* le moteur de rendu */
-function mount(cv,opt){const ctx=cv.getContext('2d');let z=1,ox=0,oy=0,W=30,H=24,raf=0,last=performance.now(),hour=opt.startHour??9,playing=true,edit=!!opt.edit,sel=null,drag=null,hover=null,ents=new Map(),parts=[],flash=0,dpr=1,fitted=false,pointers=new Map(),pinch=null;
+function mount(cv,opt){const ctx=cv.getContext('2d');let z=1,ox=0,oy=0,W=30,H=24,raf=0,last=performance.now(),hour=opt.startHour??9,playing=true,edit=!!opt.edit,sel=null,drag=null,hover=null,ents=new Map(),parts=[],flash=0,dpr=1,fitted=false,curR=null,pointers=new Map(),pinch=null;
  const P=(x,y,h=0)=>[(x-y)*TW/2*z+ox,(x+y)*TH/2*z-h*ZS*z+oy];
  const unP=(sx,sy)=>{const a=(sx-ox)/(TW/2*z),b=(sy-oy)/(TH/2*z);return[(a+b)/2,(b-a)/2]};
  function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=(lw||1)*Math.max(.6,z);ctx.stroke()}}
  const quad=(x,y,w,h,zz,f,s,lw)=>poly([P(x,y,zz),P(x+w,y,zz),P(x+w,y+h,zz),P(x,y+h,zz)],f,s,lw);
  function resize(){dpr=Math.min(2,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!fitted)fit()}
- function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const sw=(W+H)*TW/2,sh=(W+H)*TH/2+60;z=Math.max(.25,Math.min(3,Math.min(r.width/sw,r.height/sh)*.96));ox=r.width/2-(W-H)*TW/4*z;oy=(r.height-(W+H)*TH/2*z)/2+18*z;fitted=true}
+ function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;
+  if(opt.focus&&!edit&&!curR)return;
+  if(opt.focus&&!edit&&curR){const B=curR.filter(q=>q.kind!=='parcel');if(B.length){const x0=Math.min(...B.map(q=>q.x))-2,y0=Math.min(...B.map(q=>q.y))-2,x1=Math.max(...B.map(q=>q.x+q.w))+2,y1=Math.max(...B.map(q=>q.y+q.h))+2;
+   const xa=(x0-y1)*TW/2,xb=(x1-y0)*TW/2,ya=(x0+y0)*TH/2-26,yb=(x1+y1)*TH/2;
+   z=Math.max(.25,Math.min(3,Math.min(r.width/(xb-xa)*(r.height>r.width?1.2:1),r.height/(yb-ya))*.95));ox=r.width/2-(xa+xb)/2*z;oy=r.height/2-(ya+yb)/2*z;fitted=true;return}}const sw=(W+H)*TW/2,sh=(W+H)*TH/2+60;z=Math.max(.25,Math.min(3,Math.min(r.width/sw,r.height/sh)*.96));ox=r.width/2-(W-H)*TW/4*z;oy=(r.height-(W+H)*TH/2*z)/2+18*z;fitted=true}
  function daylight(D,h){const m=+D.date.slice(5,7),len=12+4.2*Math.cos((m-6.5)/6*Math.PI)*-1*-1,rise=13-len/2+.6,set=13+len/2+.6;
   if(h<rise-1||h>set+1)return{n:1,dusk:0,rise,set};if(h<rise)return{n:rise-h,dusk:1-(rise-h),rise,set};if(h>set)return{n:h-set,dusk:1-(h-set),rise,set};
   return{n:0,dusk:Math.max(0,1-Math.min(h-rise,set-h)/1.2),rise,set}}
@@ -107,7 +111,7 @@ function mount(cv,opt){const ctx=cv.getContext('2d');let z=1,ox=0,oy=0,W=30,H=24
  function perim(r,step=1){const s=[];for(let i=0;i<r.w;i+=step)s.push([r.x+i,r.y,r.x+Math.min(r.w,i+step),r.y],[r.x+i,r.y+r.h,r.x+Math.min(r.w,i+step),r.y+r.h]);for(let i=0;i<r.h;i+=step)s.push([r.x,r.y+i,r.x,r.y+Math.min(r.h,i+step)],[r.x+r.w,r.y+i,r.x+r.w,r.y+Math.min(r.h,i+step)]);return s}
  /* dessin d'une image */
  function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);if(now-last<30)return;last=now;
-  const D=opt.data();if(!D)return;const fac=D.fac;let L=D.layout;const R=rects(fac,L);const b=bounds(R);if(b.W!==W||b.H!==H){W=b.W;H=b.H;if(!opt.keepView)fitted=false}if(!fitted)fit();
+  const D=opt.data();if(!D)return;const fac=D.fac;let L=D.layout;const R=rects(fac,L);curR=R;const b=bounds(R);if(b.W!==W||b.H!==H){W=b.W;H=b.H;if(!opt.keepView)fitted=false}if(!fitted)fit();
   if(D.S&&D.S.mode==='reel'&&!edit){const t=new Date();hour=t.getHours()+t.getMinutes()/60}else if(playing&&!edit)hour=(hour+dt*(opt.speed||.22))%24;
   if(opt.onHour)opt.onHour(hour,playing);
   const r=cv.getBoundingClientRect(),S=D.S,wx=D.wx||{code:1,rain:0,tmin:8,tmax:16,wind:10},kind=D.G.wxInfo(wx.code)[1],m=D.date?+D.date.slice(5,7):6;
@@ -187,11 +191,11 @@ function mount(cv,opt){const ctx=cv.getContext('2d');let z=1,ox=0,oy=0,W=30,H=24
  /* interactions */
  function pick(sx,sy){const D=opt.data();if(!D)return null;if(!edit){let best=null,bd=14*Math.max(1,z);for(const e of ents.values()){if(e.hidden)continue;const[px,py]=P(e.x,e.y,0),dd=Math.hypot(px-sx,py-sy+8*z);if(dd<bd){bd=dd;best=e}}if(best)return{type:'horse',id:best.id}}
   const[wx2,wy2]=unP(sx,sy),R=rects(D.fac,D.layout).filter(r=>wx2>=r.x&&wx2<=r.x+r.w&&wy2>=r.y&&wy2<=r.y+r.h).sort((a,b)=>a.w*a.h-b.w*b.h);return R[0]?{type:'item',key:R[0].key,label:R[0].label}:null}
- function pdown(e){cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z};drag=null;return}
+ function pdown(e){cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2};drag=null;return}
   const p=pick(e.offsetX,e.offsetY);drag={sx:e.offsetX,sy:e.offsetY,ox,oy,moved:false,p};
   if(edit&&p&&p.type==='item'){const D=opt.data(),l=D.layout[p.key];const[wx2,wy2]=unP(e.offsetX,e.offsetY);drag.item=p.key;drag.dx=wx2-l.x;drag.dy=wy2-l.y;sel=p.key;opt.onSelect&&opt.onSelect(p.key)}}
  function pmove(e){if(pointers.has(e.pointerId))pointers.set(e.pointerId,[e.offsetX,e.offsetY]);
-  if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch.z*d/pinch.d/z);return}
+  if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;zoomAt(mx,my,pinch.z*d/pinch.d/z);ox+=mx-pinch.mx;oy+=my-pinch.my;pinch.mx=mx;pinch.my=my;return}
   if(!drag){const p=pick(e.offsetX,e.offsetY);hover=p&&p.type==='item'?p.key:null;cv.style.cursor=p?(edit?'grab':'pointer'):'default';return}
   const dx=e.offsetX-drag.sx,dy=e.offsetY-drag.sy;if(Math.hypot(dx,dy)>4)drag.moved=true;
   if(drag.item){const D=opt.data(),[wx2,wy2]=unP(e.offsetX,e.offsetY),l=D.layout[drag.item];l.x=Math.max(0,Math.round(wx2-drag.dx));l.y=Math.max(0,Math.round(wy2-drag.dy))}else{ox=drag.ox+dx;oy=drag.oy+dy}}
